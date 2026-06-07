@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USIF Instructor Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e17;--bg2:#0d1220;--card:rgba(15,20,35,0.92);--border:rgba(0,255,136,0.12);--accent:#00ff88;--cyan:#00d4ff;--warn:#ff6b35;--danger:#ff3366;--text:#e0e6ed;--text2:#8892a4;--text3:#5a6478;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);overflow:hidden;height:100vh;display:flex}
+
+/* Sidebar */
+.sidebar{width:220px;height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;z-index:10}
+.sidebar-logo{padding:20px 16px;text-align:center;border-bottom:1px solid var(--border)}
+.sidebar-logo .star{font-size:1.8rem;color:var(--accent);text-shadow:0 0 20px rgba(0,255,136,0.5);display:block}
+.sidebar-logo h1{font-size:0.7rem;font-weight:800;letter-spacing:3px;color:var(--accent);margin-top:4px}
+.sidebar-logo p{font-size:0.55rem;color:var(--text3);letter-spacing:1px;margin-top:2px}
+.nav{flex:1;padding:12px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:0.78rem;color:var(--text2);cursor:pointer;transition:all 0.3s;border-left:3px solid transparent}
+.nav-item:hover{background:rgba(0,255,136,0.04);color:var(--text)}
+.nav-item.active{background:rgba(0,255,136,0.08);color:var(--accent);border-left-color:var(--accent)}
+.nav-item .icon{font-size:1rem;width:20px;text-align:center}
+.nav-item .label{font-weight:600;letter-spacing:0.5px}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border);font-size:0.55rem;color:var(--text3);text-align:center;line-height:1.5}
+
+/* Main Content */
+.main{flex:1;overflow-y:auto;padding:24px;height:100vh}
+.page{display:none;animation:fadeIn 0.4s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-title{font-size:1.2rem;font-weight:800;letter-spacing:1px;color:var(--accent);margin-bottom:4px}
+.page-desc{font-size:0.75rem;color:var(--text2);margin-bottom:20px}
+
+/* Stat Cards */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;backdrop-filter:blur(10px);transition:all 0.3s}
+.stat-card:hover{border-color:var(--accent);box-shadow:0 0 20px rgba(0,255,136,0.08)}
+.stat-card .sc-label{font-size:0.6rem;font-weight:600;letter-spacing:2px;color:var(--text3);text-transform:uppercase}
+.stat-card .sc-value{font-family:var(--mono);font-size:2rem;font-weight:800;margin:6px 0 2px}
+.stat-card .sc-sub{font-size:0.65rem;color:var(--text2)}
+.sc-green .sc-value{color:var(--accent)}
+.sc-red .sc-value{color:var(--danger)}
+.sc-cyan .sc-value{color:var(--cyan)}
+.sc-warn .sc-value{color:var(--warn)}
+
+/* Grid for sections */
+.row{display:grid;gap:14px;margin-bottom:14px}
+.row-2{grid-template-columns:1fr 1fr}
+.row-3{grid-template-columns:1fr 1fr 1fr}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;backdrop-filter:blur(10px)}
+.panel-title{font-size:0.7rem;font-weight:700;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.panel canvas{width:100%;border-radius:6px;background:rgba(0,0,0,0.2)}
+
+/* Trainee Grid */
+.trainee-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+.t-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;cursor:pointer;transition:all 0.3s;border-left:3px solid var(--accent)}
+.t-card:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,0.3)}
+.t-card.caution{border-left-color:var(--warn)}
+.t-card.alert{border-left-color:var(--danger)}
+.t-card .tc-id{font-family:var(--mono);font-size:0.6rem;color:var(--text3);letter-spacing:1px}
+.t-card .tc-name{font-size:0.75rem;font-weight:600;margin:2px 0}
+.t-card .tc-hr{font-family:var(--mono);font-size:1.4rem;font-weight:800;color:var(--accent)}
+.t-card.caution .tc-hr{color:var(--warn)}
+.t-card.alert .tc-hr{color:var(--danger)}
+.t-card .tc-stress{height:3px;background:rgba(255,255,255,0.08);border-radius:2px;margin:4px 0;overflow:hidden}
+.t-card .tc-stress-fill{height:100%;border-radius:2px;transition:width 0.5s}
+.t-card .tc-level{font-family:var(--mono);font-size:0.55rem;font-weight:700;color:var(--text3);letter-spacing:1px}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;width:500px;max-height:80vh;overflow-y:auto;padding:24px}
+.modal-close{float:right;background:none;border:1px solid var(--border);border-radius:6px;color:var(--text2);padding:4px 10px;cursor:pointer;font-size:0.7rem}
+.modal-close:hover{border-color:var(--danger);color:var(--danger)}
+.modal h3{font-size:1rem;color:var(--accent);margin-bottom:16px}
+.modal .m-hr{font-family:var(--mono);font-size:3rem;font-weight:800;color:var(--accent);text-align:center}
+.modal .m-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+.modal .m-stat{text-align:center}
+.modal .m-stat .ms-label{font-size:0.55rem;color:var(--text3);letter-spacing:1px}
+.modal .m-stat .ms-val{font-family:var(--mono);font-size:1rem;font-weight:700;color:var(--cyan)}
+.modal .m-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.m-btn{padding:10px;border:1px solid var(--border);border-radius:8px;background:rgba(0,0,0,0.3);color:var(--text);font-size:0.75rem;font-weight:600;cursor:pointer;transition:all 0.3s;text-align:center}
+.m-btn:hover{border-color:var(--accent);background:rgba(0,255,136,0.08)}
+.m-btn.danger{border-color:rgba(255,51,102,0.3)}
+.m-btn.danger:hover{border-color:var(--danger);background:rgba(255,51,102,0.1)}
+
+/* Engine Cycle */
+.engine-cycle{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px 0}
+.engine-node{padding:14px 20px;border-radius:10px;border:2px solid var(--border);background:var(--card);text-align:center;transition:all 0.3s;min-width:100px}
+.engine-node.active{border-color:var(--accent);box-shadow:0 0 20px rgba(0,255,136,0.2);background:rgba(0,255,136,0.05)}
+.engine-node .en-icon{font-size:1.4rem;margin-bottom:4px}
+.engine-node .en-label{font-size:0.65rem;font-weight:700;letter-spacing:2px;color:var(--text2)}
+.engine-node.active .en-label{color:var(--accent)}
+.engine-arrow{color:var(--text3);font-size:1.2rem}
+
+/* Threshold Zones */
+.threshold-zones{display:flex;gap:8px;margin:16px 0}
+.tz{flex:1;padding:12px;border-radius:8px;text-align:center}
+.tz-comfort{background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2)}
+.tz-optimal{background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.2)}
+.tz-overload{background:rgba(255,51,102,0.08);border:1px solid rgba(255,51,102,0.2)}
+.tz .tz-name{font-size:0.7rem;font-weight:700;letter-spacing:1px;margin-bottom:4px}
+.tz-comfort .tz-name{color:var(--accent)}
+.tz-optimal .tz-name{color:var(--warn)}
+.tz-overload .tz-name{color:var(--danger)}
+.tz .tz-range{font-family:var(--mono);font-size:0.6rem;color:var(--text2)}
+
+/* Event Log */
+.event-log{max-height:250px;overflow-y:auto;font-family:var(--mono);font-size:0.7rem;padding:8px;background:rgba(0,0,0,0.2);border-radius:6px}
+.log-entry{padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.log-time{color:var(--text3);margin-right:8px}
+.log-info{color:var(--cyan)}
+.log-warn{color:var(--warn)}
+.log-danger{color:var(--danger)}
+.log-success{color:var(--accent)}
+
+/* Decision Display */
+.decision-display{text-align:center;margin:16px 0;padding:16px;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,0.2)}
+.dd-label{font-size:0.6rem;color:var(--text3);letter-spacing:2px;margin-bottom:4px}
+.dd-value{font-family:var(--mono);font-size:1.8rem;font-weight:800}
+
+/* Table */
+.data-table{width:100%;border-collapse:collapse;font-size:0.75rem}
+.data-table th{font-size:0.6rem;font-weight:700;letter-spacing:1px;color:var(--text3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;text-transform:uppercase}
+.data-table th:hover{color:var(--accent)}
+.data-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:0.72rem}
+.data-table tr:hover td{background:rgba(0,255,136,0.03)}
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:0.6rem;font-weight:700;font-family:var(--mono)}
+.badge-exp{background:rgba(0,212,255,0.15);color:var(--cyan)}
+.badge-ctr{background:rgba(255,107,53,0.15);color:var(--warn)}
+
+/* Search */
+.search-bar{display:flex;gap:10px;margin-bottom:14px}
+.search-bar input{flex:1;padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text);font-family:var(--mono);font-size:0.78rem}
+.search-bar input:focus{outline:none;border-color:var(--accent)}
+
+/* Buttons */
+.btn{padding:10px 20px;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text);font-weight:700;font-size:0.78rem;cursor:pointer;transition:all 0.3s;font-family:var(--sans)}
+.btn:hover{border-color:var(--accent);box-shadow:0 0 12px rgba(0,255,136,0.1)}
+.btn-accent{background:var(--accent);color:#0a0e17;border-color:var(--accent)}
+.btn-accent:hover{box-shadow:0 0 20px rgba(0,255,136,0.3)}
+.btn-danger{border-color:rgba(255,51,102,0.4);color:var(--danger)}
+.btn-danger:hover{background:rgba(255,51,102,0.15);border-color:var(--danger)}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Slider */
+.setting-row{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.setting-row label{flex:0 0 160px;font-size:0.75rem;color:var(--text2)}
+.setting-row input[type=range]{flex:1;accent-color:var(--accent)}
+.setting-row .val{font-family:var(--mono);font-size:0.85rem;color:var(--accent);min-width:60px;text-align:right}
+
+/* Toggle */
+.toggle{position:relative;width:44px;height:24px;background:rgba(255,255,255,0.1);border-radius:12px;cursor:pointer;transition:background 0.3s}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform 0.3s}
+.toggle.on::after{transform:translateX(20px)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,255,136,0.15);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,255,136,0.3)}
+</style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="sidebar-logo">
+        <span class="star">★</span>
+        <h1>USIF</h1>
+        <p>COMMAND CENTER 指挥中心</p>
+    </div>
+    <div class="nav" id="nav">
+        <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span><span class="label">Dashboard</span></div>
+        <div class="nav-item" data-page="monitor"><span class="icon">👁</span><span class="label">Live Monitor 实时监控</span></div>
+        <div class="nav-item" data-page="control"><span class="icon">🎮</span><span class="label">Training Control 训练控制</span></div>
+        <div class="nav-item" data-page="engine"><span class="icon">⚙️</span><span class="label">Adaptive Engine 自适应引擎</span></div>
+        <div class="nav-item" data-page="database"><span class="icon">📋</span><span class="label">Trainee Database 学员数据库</span></div>
+        <div class="nav-item" data-page="behavior"><span class="icon">🖱</span><span class="label">Behavior Analytics 行为分析</span></div>
+        <div class="nav-item" data-page="settings"><span class="icon">⚙</span><span class="label">Settings 设置</span></div>
+        <div class="nav-item" data-page="reports"><span class="icon">📄</span><span class="label">Reports 报告</span></div>
+    </div>
+    <div class="sidebar-footer">© 2026 USIF VR Training<br>Silpakorn University</div>
+</div>
+
+<div class="main">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+        <h2 class="page-title">Dashboard Overview 总览</h2>
+        <p class="page-desc">Real-time training session overview | 实时训练概览</p>
+        <div class="stat-grid">
+            <div class="stat-card sc-cyan"><div class="sc-label">TRAINEES ONLINE 在线学员</div><div class="sc-value" id="d-online">30</div><div class="sc-sub">All connected</div></div>
+            <div class="stat-card sc-red"><div class="sc-label">NEED ATTENTION 需要关注</div><div class="sc-value" id="d-attention">3</div><div class="sc-sub">HR elevated</div></div>
+            <div class="stat-card sc-green"><div class="sc-label">NORMAL STATUS 正常</div><div class="sc-value" id="d-normal">27</div><div class="sc-sub">Within threshold</div></div>
+            <div class="stat-card sc-warn"><div class="sc-label">SESSION DURATION 训练时长</div><div class="sc-value" id="d-timer">00:00</div><div class="sc-sub">Elapsed time</div></div>
+        </div>
+        <div class="row row-2">
+            <div class="panel"><div class="panel-title">📈 GROUP HR DISTRIBUTION 心率分布</div><canvas id="chart-hr-dist" height="180"></canvas></div>
+            <div class="panel"><div class="panel-title">🔔 RECENT ALERTS 最近警报</div><div class="event-log" id="dash-alerts"></div></div>
+        </div>
+    </div>
+
+    <!-- LIVE MONITOR -->
+    <div class="page" id="page-monitor">
+        <h2 class="page-title">Live Monitor 实时监控</h2>
+        <p class="page-desc">30 trainees real-time biometric feed | 30名学员实时生物数据</p>
+        <div class="trainee-grid" id="trainee-grid"></div>
+    </div>
+
+    <!-- TRAINING CONTROL -->
+    <div class="page" id="page-control">
+        <h2 class="page-title">Training Control 训练控制</h2>
+        <p class="page-desc">Global and individual trainee controls | 全局及个体控制</p>
+        <div class="row row-2">
+            <div class="panel">
+                <div class="panel-title">🎯 GLOBAL CONTROLS 全局控制</div>
+                <div class="btn-group">
+                    <button class="btn btn-accent" onclick="alert('All trainees started')">▶ START ALL 全部开始</button>
+                    <button class="btn" onclick="alert('All trainees paused')">⏸ PAUSE ALL 全部暂停</button>
+                    <button class="btn btn-danger" onclick="alert('EMERGENCY STOP')">⛔ EMERGENCY STOP 紧急停止</button>
+                </div>
+                <div style="margin-top:20px">
+                    <div class="panel-title">📊 DIFFICULTY OVERRIDE 难度覆盖</div>
+                    <div class="btn-group">
+                        <button class="btn" id="ctrl-l1" onclick="setGlobalLevel(1)">L1 - Familiarization</button>
+                        <button class="btn" id="ctrl-l2" onclick="setGlobalLevel(2)">L2 - Controlled</button>
+                        <button class="btn" id="ctrl-l3" onclick="setGlobalLevel(3)">L3 - Full Stress</button>
+                    </div>
+                    <div class="setting-row" style="margin-top:16px"><label>Auto-Adaptive 自适应</label><div class="toggle on" id="toggle-adaptive" onclick="this.classList.toggle('on')"></div></div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-title">📊 SESSION INFO 训练信息</div>
+                <div class="stat-grid" style="grid-template-columns:1fr 1fr">
+                    <div class="stat-card sc-cyan"><div class="sc-label">AVG HR 平均心率</div><div class="sc-value" id="ctrl-avg-hr">76</div></div>
+                    <div class="stat-card sc-warn"><div class="sc-label">INTERVENTIONS 干预次数</div><div class="sc-value" id="ctrl-interventions">5</div></div>
+                </div>
+                <div style="margin-top:16px"><div class="panel-title">📊 INDIVIDUAL SELECT 个体选择</div>
+                <select id="ctrl-select" style="width:100%;padding:8px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text);font-family:var(--mono)"></select></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADAPTIVE ENGINE -->
+    <div class="page" id="page-engine">
+        <h2 class="page-title">Biometric Adaptive Engine 生物自适应引擎</h2>
+        <p class="page-desc">500ms decision cycle | 500毫秒决策循环</p>
+        <div class="engine-cycle" id="engine-cycle">
+            <div class="engine-node active" id="en-0"><div class="en-icon">📡</div><div class="en-label">SENSE 感知</div><div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:4px" id="en-0-data">HR: 72</div></div>
+            <div class="engine-arrow">→</div>
+            <div class="engine-node" id="en-1"><div class="en-icon">🧠</div><div class="en-label">ANALYZE 分析</div><div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:4px" id="en-1-data">RMSSD: 42</div></div>
+            <div class="engine-arrow">→</div>
+            <div class="engine-node" id="en-2"><div class="en-icon">⚖️</div><div class="en-label">DECIDE 决策</div><div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:4px" id="en-2-data">—</div></div>
+            <div class="engine-arrow">→</div>
+            <div class="engine-node" id="en-3"><div class="en-icon">🎯</div><div class="en-label">ACT 执行</div><div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:4px" id="en-3-data">—</div></div>
+        </div>
+        <div class="decision-display"><div class="dd-label">CURRENT DECISION 当前决策</div><div class="dd-value" id="dd-value" style="color:var(--accent)">MAINTAIN</div></div>
+        <div class="panel-title">📊 THRESHOLD ZONES 阈值区间</div>
+        <div class="threshold-zones">
+            <div class="tz tz-comfort"><div class="tz-name">COMFORT 舒适</div><div class="tz-range">HR &lt; 90 | RMSSD &gt; 35</div></div>
+            <div class="tz tz-optimal"><div class="tz-name">OPTIMAL 最佳</div><div class="tz-range">90 ≤ HR ≤ 110 | 20 ≤ RMSSD ≤ 35</div></div>
+            <div class="tz tz-overload"><div class="tz-name">OVERLOAD 过载</div><div class="tz-range">HR &gt; 120 | RMSSD &lt; 15</div></div>
+        </div>
+        <div class="panel" style="margin-top:14px"><div class="panel-title">📋 ENGINE LOG 引擎日志</div><div class="event-log" id="engine-log"></div></div>
+    </div>
+
+    <!-- DATABASE -->
+    <div class="page" id="page-database">
+        <h2 class="page-title">Trainee Database 学员数据库</h2>
+        <p class="page-desc">60 participants (30 EXP + 30 CTR) | 60名参与者</p>
+        <div class="search-bar"><input type="text" placeholder="Search by name or ID... 搜索姓名或编号" id="db-search" oninput="filterTable()"></div>
+        <div class="panel" style="overflow-x:auto"><table class="data-table" id="db-table"><thead><tr>
+            <th onclick="sortTable(0)">ID ↕</th><th onclick="sortTable(1)">Name 姓名 ↕</th><th onclick="sortTable(2)">Group 组 ↕</th>
+            <th onclick="sortTable(3)">Gender 性别 ↕</th><th onclick="sortTable(4)">Age 年龄 ↕</th><th onclick="sortTable(5)">VR Exp ↕</th><th onclick="sortTable(6)">Status 状态 ↕</th>
+        </tr></thead><tbody id="db-body"></tbody></table></div>
+    </div>
+
+    <!-- BEHAVIOR ANALYTICS -->
+    <div class="page" id="page-behavior">
+        <h2 class="page-title">Behavior Analytics 行为分析</h2>
+        <p class="page-desc">Real-time user interaction analysis via BroadcastChannel | 通过广播通道实时分析用户交互数据</p>
+        <div class="stat-grid">
+            <div class="stat-card sc-cyan"><div class="sc-label">TOTAL EVENTS 总事件</div><div class="sc-value" id="bh-total">0</div></div>
+            <div class="stat-card sc-green"><div class="sc-label">CLICKS 点击次数</div><div class="sc-value" id="bh-clicks">0</div></div>
+            <div class="stat-card sc-warn"><div class="sc-label">PAGE VIEWS 页面浏览</div><div class="sc-value" id="bh-pages">0</div></div>
+            <div class="stat-card sc-red"><div class="sc-label">AVG RESPONSE 平均响应</div><div class="sc-value" id="bh-response">—</div></div>
+        </div>
+        <div class="row row-2">
+            <div class="panel">
+                <div class="panel-title">🖱 CLICK HEATMAP 点击热力图</div>
+                <canvas id="bh-heatmap" height="220" style="width:100%;background:rgba(0,0,0,0.3);border-radius:6px;border:1px solid rgba(0,255,136,0.08)"></canvas>
+            </div>
+            <div class="panel">
+                <div class="panel-title">📊 EVENT TYPES 事件类型分布</div>
+                <canvas id="bh-event-types" height="220" style="width:100%;background:rgba(0,0,0,0.2);border-radius:6px"></canvas>
+            </div>
+        </div>
+        <div class="row row-2">
+            <div class="panel">
+                <div class="panel-title">📈 EVENT TIMELINE 事件时间线 (per minute)</div>
+                <canvas id="bh-timeline" height="150" style="width:100%;background:rgba(0,0,0,0.2);border-radius:6px"></canvas>
+            </div>
+            <div class="panel">
+                <div class="panel-title">🔝 TOP CLICKED ELEMENTS 最常点击元素</div>
+                <div id="bh-top-elements" style="font-family:var(--mono);font-size:0.7rem;max-height:180px;overflow-y:auto"></div>
+            </div>
+        </div>
+        <div class="row row-2">
+            <div class="panel">
+                <div class="panel-title">📄 PAGE DURATIONS 页面停留时长</div>
+                <canvas id="bh-page-dur" height="150" style="width:100%;background:rgba(0,0,0,0.2);border-radius:6px"></canvas>
+            </div>
+            <div class="panel">
+                <div class="panel-title">📋 LIVE EVENT FEED 实时事件流</div>
+                <div class="event-log" id="bh-live-feed" style="max-height:180px"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+        <h2 class="page-title">System Settings 系统设置</h2>
+        <p class="page-desc">Configure thresholds and parameters | 配置阈值与参数</p>
+        <div class="panel">
+            <div class="panel-title">❤️ HR THRESHOLDS 心率阈值</div>
+            <div class="setting-row"><label>Comfort Max 舒适上限</label><input type="range" min="70" max="110" value="90" oninput="this.nextElementSibling.textContent=this.value+' BPM'"><div class="val">90 BPM</div></div>
+            <div class="setting-row"><label>Overload Trigger 过载触发</label><input type="range" min="100" max="160" value="120" oninput="this.nextElementSibling.textContent=this.value+' BPM'"><div class="val">120 BPM</div></div>
+            <div class="panel-title" style="margin-top:16px">📊 RMSSD THRESHOLDS RMSSD阈值</div>
+            <div class="setting-row"><label>Comfort Min 舒适下限</label><input type="range" min="20" max="60" value="35" oninput="this.nextElementSibling.textContent=this.value+' ms'"><div class="val">35 ms</div></div>
+            <div class="setting-row"><label>Overload Trigger 过载触发</label><input type="range" min="5" max="30" value="15" oninput="this.nextElementSibling.textContent=this.value+' ms'"><div class="val">15 ms</div></div>
+            <div class="panel-title" style="margin-top:16px">⏱ SESSION 训练设置</div>
+            <div class="setting-row"><label>Max Duration 最大时长</label><input type="range" min="10" max="60" value="30" oninput="this.nextElementSibling.textContent=this.value+' min'"><div class="val">30 min</div></div>
+            <div class="setting-row"><label>Auto-Adaptive 自适应</label><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+        <h2 class="page-title">Session Reports 训练报告</h2>
+        <p class="page-desc">Training summary and export | 训练总结与导出</p>
+        <div class="stat-grid">
+            <div class="stat-card sc-cyan"><div class="sc-label">TOTAL SHOTS 总射击</div><div class="sc-value">2,847</div></div>
+            <div class="stat-card sc-green"><div class="sc-label">AVG ACCURACY 平均精度</div><div class="sc-value">72.3%</div></div>
+            <div class="stat-card sc-warn"><div class="sc-label">AVG SCORE 平均得分</div><div class="sc-value">6.8</div></div>
+            <div class="stat-card sc-red"><div class="sc-label">INTERVENTIONS 干预次数</div><div class="sc-value">12</div></div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">📊 EXPORT 导出</div>
+            <div class="btn-group"><button class="btn" onclick="alert('Export CSV')">📄 Export CSV</button><button class="btn" onclick="alert('Export PDF')">📑 Export PDF</button><button class="btn" onclick="alert('Export All')">📦 Export All Data</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal"><div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('show')">✕ Close</button>
+    <h3 id="modal-title">Trainee Detail</h3>
+    <div class="m-hr" id="modal-hr">72</div>
+    <div style="text-align:center;font-size:0.7rem;color:var(--text3)">BPM</div>
+    <div class="m-stats">
+        <div class="m-stat"><div class="ms-label">RMSSD</div><div class="ms-val" id="modal-rmssd">42.3 ms</div></div>
+        <div class="m-stat"><div class="ms-label">STRESS</div><div class="ms-val" id="modal-stress">LOW</div></div>
+        <div class="m-stat"><div class="ms-label">LEVEL</div><div class="ms-val" id="modal-level">L1</div></div>
+    </div>
+    <canvas id="modal-chart" height="120" style="width:100%;background:rgba(0,0,0,0.2);border-radius:6px;margin:12px 0"></canvas>
+    <div class="m-actions">
+        <button class="m-btn" onclick="alert('Paused')">⏸ Pause Training</button>
+        <button class="m-btn" onclick="alert('Breathing triggered')">🌊 Trigger Breathing</button>
+        <button class="m-btn" onclick="alert('Difficulty lowered')">⬇ Lower Difficulty</button>
+        <button class="m-btn danger" onclick="alert('Message sent')">💬 Send Message</button>
+    </div>
+</div></div>
+
+<script>
+// ===== DATA =====
+const NAMES = ['张伟','李强','王鹏','刘洋','陈明','杨旭','黄磊','赵鑫','周涛','吴杰','徐浩','孙超','马飞','朱凯','胡军','郭磊','何勇','高峰','林峰','罗威','梁斌','宋博','郑凯','谢涛','韩伟','唐龙','冯雷','董鹏','萧敬','曹宇'];
+const trainees = NAMES.map((name, i) => {
+    const status = i < 3 ? 'alert' : i < 8 ? 'caution' : 'normal';
+    const baseHR = status === 'alert' ? 125 + Math.random() * 15 : status === 'caution' ? 95 + Math.random() * 15 : 65 + Math.random() * 15;
+    return { id: `T-${String(i+1).padStart(3,'0')}`, name, hr: Math.round(baseHR), baseHR, status, level: Math.ceil(Math.random() * 3), rmssd: Math.round(60 - (baseHR - 60) * 0.5 + Math.random() * 10), hrHistory: Array(60).fill(0).map(() => Math.round(baseHR + (Math.random() - 0.5) * 6)) };
+});
+
+// ===== NAV =====
+document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        item.classList.add('active');
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + item.dataset.page).classList.add('active');
+    });
+});
+
+// ===== TRAINEE GRID =====
+const grid = document.getElementById('trainee-grid');
+trainees.forEach((t, i) => {
+    const stressPct = Math.min(100, Math.max(0, (t.hr - 60) / 80 * 100));
+    const stressColor = stressPct < 30 ? '#00ff88' : stressPct < 60 ? '#ff6b35' : '#ff3366';
+    const card = document.createElement('div');
+    card.className = `t-card ${t.status}`;
+    card.id = `tc-${i}`;
+    card.innerHTML = `<div class="tc-id">${t.id}</div><div class="tc-name">${t.name}</div><div class="tc-hr" id="tc-hr-${i}">${t.hr}</div><div class="tc-stress"><div class="tc-stress-fill" id="tc-sf-${i}" style="width:${stressPct}%;background:${stressColor}"></div></div><div class="tc-level">L${t.level}</div>`;
+    card.addEventListener('click', () => openModal(i));
+    grid.appendChild(card);
+});
+
+// ===== MODAL =====
+function openModal(i) {
+    const t = trainees[i];
+    document.getElementById('modal-title').textContent = `${t.id} — ${t.name}`;
+    document.getElementById('modal-hr').textContent = t.hr;
+    document.getElementById('modal-hr').style.color = t.status === 'alert' ? '#ff3366' : t.status === 'caution' ? '#ff6b35' : '#00ff88';
+    document.getElementById('modal-rmssd').textContent = t.rmssd + ' ms';
+    document.getElementById('modal-stress').textContent = t.status === 'alert' ? 'HIGH' : t.status === 'caution' ? 'MODERATE' : 'LOW';
+    document.getElementById('modal-level').textContent = 'L' + t.level;
+    document.getElementById('modal').classList.add('show');
+    drawModalChart(t);
+}
+function drawModalChart(t) {
+    const c = document.getElementById('modal-chart');
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 240;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    // Zones
+    ctx.fillStyle = 'rgba(0,255,136,0.05)'; ctx.fillRect(0, h * 0.5, w, h * 0.5);
+    ctx.fillStyle = 'rgba(255,107,53,0.05)'; ctx.fillRect(0, h * 0.2, w, h * 0.3);
+    ctx.fillStyle = 'rgba(255,51,102,0.05)'; ctx.fillRect(0, 0, w, h * 0.2);
+    // Line
+    ctx.strokeStyle = t.status === 'alert' ? '#ff3366' : t.status === 'caution' ? '#ff6b35' : '#00ff88';
+    ctx.lineWidth = 2; ctx.beginPath();
+    t.hrHistory.forEach((hr, j) => {
+        const x = (j / 59) * w;
+        const y = h - ((hr - 50) / 100) * h;
+        j === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+}
+
+// ===== REAL-TIME UPDATE =====
+let sessionSec = 0;
+setInterval(() => {
+    sessionSec++;
+    const m = Math.floor(sessionSec / 60).toString().padStart(2, '0');
+    const s = (sessionSec % 60).toString().padStart(2, '0');
+    document.getElementById('d-timer').textContent = m + ':' + s;
+
+    trainees.forEach((t, i) => {
+        t.hr = Math.round(t.baseHR + (Math.random() - 0.5) * 6);
+        t.rmssd = Math.round(60 - (t.hr - 60) * 0.5 + (Math.random() - 0.5) * 5);
+        t.hrHistory.push(t.hr); if (t.hrHistory.length > 60) t.hrHistory.shift();
+        const el = document.getElementById('tc-hr-' + i);
+        if (el) el.textContent = t.hr;
+        const stressPct = Math.min(100, Math.max(0, (t.hr - 60) / 80 * 100));
+        const sf = document.getElementById('tc-sf-' + i);
+        if (sf) { sf.style.width = stressPct + '%'; sf.style.background = stressPct < 30 ? '#00ff88' : stressPct < 60 ? '#ff6b35' : '#ff3366'; }
+    });
+}, 1000);
+
+// ===== HR DISTRIBUTION CHART =====
+function drawHRDist() {
+    const c = document.getElementById('chart-hr-dist');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 360;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    const bins = Array(12).fill(0);
+    trainees.forEach(t => { const b = Math.min(11, Math.max(0, Math.floor((t.hr - 50) / 10))); bins[b]++; });
+    const max = Math.max(...bins, 1);
+    const barW = (w - 40) / 12;
+    bins.forEach((count, i) => {
+        const barH = (count / max) * (h - 60);
+        const x = 20 + i * barW;
+        const y = h - 30 - barH;
+        const hr = 50 + i * 10;
+        ctx.fillStyle = hr < 90 ? 'rgba(0,255,136,0.6)' : hr < 120 ? 'rgba(255,107,53,0.6)' : 'rgba(255,51,102,0.6)';
+        ctx.fillRect(x + 2, y, barW - 4, barH);
+        ctx.fillStyle = '#5a6478'; ctx.font = '18px JetBrains Mono'; ctx.textAlign = 'center';
+        ctx.fillText(hr + '', x + barW / 2, h - 8);
+    });
+}
+setInterval(drawHRDist, 2000); setTimeout(drawHRDist, 500);
+
+// ===== ENGINE CYCLE =====
+let engineStep = 0;
+const decisions = ['MAINTAIN', 'MAINTAIN', 'MAINTAIN', 'ESCALATE', 'MAINTAIN', 'INTERVENE', 'MAINTAIN'];
+let decisionIdx = 0;
+setInterval(() => {
+    for (let i = 0; i < 4; i++) document.getElementById('en-' + i).classList.remove('active');
+    document.getElementById('en-' + engineStep).classList.add('active');
+    if (engineStep === 0) document.getElementById('en-0-data').textContent = 'HR: ' + trainees[0].hr;
+    if (engineStep === 1) document.getElementById('en-1-data').textContent = 'RMSSD: ' + trainees[0].rmssd;
+    if (engineStep === 2) { const d = decisions[decisionIdx % decisions.length]; document.getElementById('en-2-data').textContent = d; document.getElementById('dd-value').textContent = d; document.getElementById('dd-value').style.color = d === 'MAINTAIN' ? '#00ff88' : d === 'ESCALATE' ? '#ff6b35' : '#ff3366'; }
+    if (engineStep === 3) { document.getElementById('en-3-data').textContent = 'L' + trainees[0].level; addEngineLog(decisions[decisionIdx % decisions.length]); decisionIdx++; }
+    engineStep = (engineStep + 1) % 4;
+}, 500);
+
+function addEngineLog(decision) {
+    const log = document.getElementById('engine-log');
+    const now = new Date().toLocaleTimeString();
+    const cls = decision === 'MAINTAIN' ? 'log-success' : decision === 'ESCALATE' ? 'log-warn' : 'log-danger';
+    log.innerHTML += `<div class="log-entry"><span class="log-time">${now}</span><span class="${cls}">${decision}</span> — T-001 HR:${trainees[0].hr} RMSSD:${trainees[0].rmssd}</div>`;
+    log.scrollTop = log.scrollHeight;
+    if (log.children.length > 50) log.removeChild(log.firstChild);
+}
+
+// ===== ALERTS =====
+const alertMsgs = ['⚠ T-001 张伟 HR elevated to 138 BPM','⚠ T-002 李强 RMSSD dropped below 15','🟢 T-015 林峰 recovered, HR 74','⚠ T-003 王鹏 stress level HIGH','🔔 Breathing intervention triggered for T-001'];
+const dashAlerts = document.getElementById('dash-alerts');
+alertMsgs.forEach(msg => {
+    const cls = msg.startsWith('⚠') ? 'log-warn' : msg.startsWith('🔔') ? 'log-info' : 'log-success';
+    dashAlerts.innerHTML += `<div class="log-entry"><span class="log-time">${new Date().toLocaleTimeString()}</span><span class="${cls}">${msg}</span></div>`;
+});
+
+// ===== DATABASE =====
+const allUsers = [];
+const surnames = ['张','李','王','刘','陈','杨','黄','赵','周','吴','徐','孙','马','朱','胡','郭','何','高','林','罗','梁','宋','郑','谢','韩','唐','冯','董','萧','曹'];
+const gNames = ['伟','强','鹏','洋','明','旭','磊','鑫','涛','杰','浩','超','飞','凯','军','磊','勇','峰','博','威','斌','龙','雷','宇','敬','浩','琪','倩','婷','萌'];
+for (let i = 0; i < 60; i++) {
+    const isExp = i < 30;
+    const id = (isExp ? 'EXP_' : 'CTR_') + String((i % 30) + 1).padStart(2, '0');
+    allUsers.push({ id, name: surnames[i % 30] + gNames[(i + 5) % 30], group: isExp ? 'Experimental' : 'Control', gender: Math.random() > 0.3 ? 'M' : 'F', age: 19 + Math.floor(Math.random() * 6), vrExp: Math.random() > 0.5 ? 'Yes' : 'No', status: Math.random() > 0.3 ? 'Active' : 'Completed' });
+}
+function renderDB(data) {
+    const body = document.getElementById('db-body');
+    body.innerHTML = '';
+    data.forEach(u => {
+        body.innerHTML += `<tr><td style="font-family:var(--mono)">${u.id}</td><td>${u.name}</td><td><span class="badge ${u.group === 'Experimental' ? 'badge-exp' : 'badge-ctr'}">${u.group === 'Experimental' ? 'EXP' : 'CTR'}</span></td><td>${u.gender}</td><td>${u.age}</td><td>${u.vrExp}</td><td>${u.status}</td></tr>`;
+    });
+}
+renderDB(allUsers);
+function filterTable() {
+    const q = document.getElementById('db-search').value.toLowerCase();
+    renderDB(allUsers.filter(u => u.name.includes(q) || u.id.toLowerCase().includes(q)));
+}
+let sortDir = 1;
+function sortTable(col) {
+    const keys = ['id','name','group','gender','age','vrExp','status'];
+    allUsers.sort((a, b) => { const va = a[keys[col]], vb = b[keys[col]]; return (va > vb ? 1 : va < vb ? -1 : 0) * sortDir; });
+    sortDir *= -1; renderDB(allUsers);
+}
+
+// ===== CONTROL SELECT =====
+const sel = document.getElementById('ctrl-select');
+trainees.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = `${t.id} — ${t.name}`; sel.appendChild(o); });
+function setGlobalLevel(l) { document.querySelectorAll('#ctrl-l1,#ctrl-l2,#ctrl-l3').forEach(b => b.style.borderColor = ''); document.getElementById('ctrl-l' + l).style.borderColor = 'var(--accent)'; }
+
+// ===== BEHAVIOR ANALYTICS =====
+// Receive real-time events from trainee tab via BroadcastChannel
+const behaviorData = { events: [], clicks: [], startTime: Date.now() };
+let bhChannel = null;
+try { bhChannel = new BroadcastChannel('usif-behavior'); } catch(e) {}
+
+// Load from trainee's localStorage
+function loadStoredBehavior() {
+    try {
+        const raw = localStorage.getItem('usif_behavior_data');
+        if (raw) {
+            const data = JSON.parse(raw);
+            if (data.logs && data.logs.length > 0) {
+                behaviorData.events = data.logs;
+                behaviorData.clicks = data.logs.filter(e => e.event_type === 'click');
+                updateBehaviorUI();
+            }
+        }
+    } catch(e) {}
+}
+
+// Listen for real-time events from trainee tab
+if (bhChannel) {
+    bhChannel.onmessage = (msg) => {
+        if (msg.data.type === 'behavior_event') {
+            const ev = msg.data.event;
+            behaviorData.events.push(ev);
+            if (ev.event_type === 'click') behaviorData.clicks.push(ev);
+            addLiveFeed(ev);
+            // Throttled UI update
+            if (!behaviorData._updatePending) {
+                behaviorData._updatePending = true;
+                setTimeout(() => { updateBehaviorUI(); behaviorData._updatePending = false; }, 1000);
+            }
+        }
+    };
+}
+
+function addLiveFeed(ev) {
+    const feed = document.getElementById('bh-live-feed');
+    if (!feed) return;
+    const time = new Date(ev.timestamp || Date.now()).toLocaleTimeString();
+    const colors = { click: 'color:var(--cyan)', page_view: 'color:var(--accent)', shoot: 'color:var(--danger)', level_change: 'color:var(--warn)', breathing_start: 'color:var(--cyan)' };
+    const color = colors[ev.event_type] || 'color:var(--text2)';
+    const text = ev.element_id || ev.extra_data?.element || ev.event_type;
+    feed.innerHTML = `<div class="log-entry"><span class="log-time">${time}</span><span style="${color}">[${ev.event_type}]</span> ${text}</div>` + feed.innerHTML;
+    if (feed.children.length > 60) feed.removeChild(feed.lastChild);
+}
+
+function updateBehaviorUI() {
+    const events = behaviorData.events;
+    const clicks = behaviorData.clicks;
+    const pageViews = events.filter(e => e.event_type === 'page_view');
+
+    // Stats
+    document.getElementById('bh-total').textContent = events.length;
+    document.getElementById('bh-clicks').textContent = clicks.length;
+    document.getElementById('bh-pages').textContent = pageViews.length;
+
+    // Avg response time
+    if (clicks.length > 1) {
+        const times = [];
+        for (let i = 1; i < clicks.length; i++) {
+            const t1 = clicks[i].ts || new Date(clicks[i].timestamp).getTime();
+            const t0 = clicks[i-1].ts || new Date(clicks[i-1].timestamp).getTime();
+            const dt = t1 - t0;
+            if (dt > 0 && dt < 30000) times.push(dt);
+        }
+        if (times.length > 0) {
+            const avg = (times.reduce((s,t) => s+t, 0) / times.length / 1000).toFixed(1);
+            document.getElementById('bh-response').textContent = avg + 's';
+        }
+    }
+
+    drawHeatmap();
+    drawEventTypes();
+    drawTimeline();
+    drawPageDurations();
+    drawTopElements();
+}
+
+function drawHeatmap() {
+    const c = document.getElementById('bh-heatmap');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 440;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Draw page wireframe
+    ctx.strokeStyle = 'rgba(0,255,136,0.08)'; ctx.lineWidth = 1;
+    ctx.strokeRect(w*0.05, 20, w*0.9, h-40);
+    ctx.fillStyle = 'rgba(0,255,136,0.03)'; ctx.fillRect(w*0.05, 20, w*0.9, 40);
+    ctx.fillStyle = 'rgba(0,212,255,0.3)'; ctx.font = '14px JetBrains Mono';
+    ctx.fillText('Trainee UI Click Heatmap', w*0.08, 46);
+
+    // Draw clicks
+    behaviorData.clicks.forEach(ev => {
+        if (ev.click_x == null || ev.click_y == null) return;
+        // Normalize to canvas
+        const vw = ev.viewport_w || 1920, vh = ev.viewport_h || 1080;
+        const x = (ev.click_x / vw) * w;
+        const y = (ev.click_y / vh) * h;
+        const r = 12;
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, 'rgba(0,255,136,0.5)');
+        grad.addColorStop(1, 'rgba(0,255,136,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x-r, y-r, r*2, r*2);
+    });
+
+    if (behaviorData.clicks.length === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.font = '16px Inter'; ctx.textAlign = 'center';
+        ctx.fillText('Waiting for trainee click data...', w/2, h/2);
+        ctx.fillText('打开学员端进行操作即可看到实时数据', w/2, h/2 + 24);
+        ctx.textAlign = 'left';
+    }
+}
+
+function drawEventTypes() {
+    const c = document.getElementById('bh-event-types');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 440;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const counts = {};
+    behaviorData.events.forEach(e => { counts[e.event_type] = (counts[e.event_type] || 0) + 1; });
+    const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 8);
+    if (entries.length === 0) return;
+
+    const max = entries[0][1];
+    const barH = (h - 40) / entries.length;
+    const colors = { click: '#00d4ff', page_view: '#00ff88', mouse_trail: '#5a6478', shoot: '#ff3366', level_change: '#ff6b35', breathing_start: '#00d4ff', breathing_end: '#00ff88', ui_interaction: '#ffcc00' };
+
+    entries.forEach(([type, count], i) => {
+        const barW = (count / max) * (w - 200);
+        const y = 20 + i * barH;
+        ctx.fillStyle = colors[type] || '#00d4ff44';
+        ctx.globalAlpha = 0.6;
+        ctx.fillRect(140, y, barW, barH - 6);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#8892a4'; ctx.font = '13px JetBrains Mono'; ctx.textAlign = 'right';
+        ctx.fillText(type, 130, y + barH/2 + 2);
+        ctx.fillStyle = '#e0e6ed'; ctx.textAlign = 'left';
+        ctx.fillText(count.toString(), 150 + barW, y + barH/2 + 2);
+    });
+}
+
+function drawTimeline() {
+    const c = document.getElementById('bh-timeline');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 300;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const timeline = {};
+    const start = behaviorData.startTime;
+    behaviorData.events.forEach(e => {
+        const t = e.ts || new Date(e.timestamp).getTime();
+        const min = Math.floor((t - start) / 60000);
+        timeline[min] = (timeline[min] || 0) + 1;
+    });
+
+    const mins = Object.keys(timeline).map(Number).sort((a,b) => a-b);
+    if (mins.length === 0) return;
+    const maxMin = Math.max(...mins, 1);
+    const maxVal = Math.max(...Object.values(timeline), 1);
+    const barW = Math.max(4, (w - 60) / (maxMin + 1));
+
+    for (let m = 0; m <= maxMin; m++) {
+        const val = timeline[m] || 0;
+        const barH = (val / maxVal) * (h - 50);
+        const x = 30 + m * barW;
+        ctx.fillStyle = 'rgba(0,212,255,0.5)';
+        ctx.fillRect(x, h - 25 - barH, barW - 2, barH);
+    }
+
+    ctx.fillStyle = '#5a6478'; ctx.font = '12px JetBrains Mono'; ctx.textAlign = 'center';
+    ctx.fillText('Minutes →', w/2, h - 4);
+}
+
+function drawPageDurations() {
+    const c = document.getElementById('bh-page-dur');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 300;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Calculate time per page from events
+    const pageTimes = {};
+    let lastPage = null, lastTs = null;
+    behaviorData.events.filter(e => e.event_type === 'page_view').forEach(e => {
+        const ts = e.ts || new Date(e.timestamp).getTime();
+        const page = e.extra_data?.page || e.page;
+        if (lastPage && lastTs) {
+            pageTimes[lastPage] = (pageTimes[lastPage] || 0) + (ts - lastTs) / 1000;
+        }
+        lastPage = page; lastTs = ts;
+    });
+    // Add current page time
+    if (lastPage && lastTs) pageTimes[lastPage] = (pageTimes[lastPage] || 0) + (Date.now() - lastTs) / 1000;
+
+    const entries = Object.entries(pageTimes).sort((a,b) => b[1] - a[1]);
+    if (entries.length === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.font = '14px Inter'; ctx.textAlign = 'center';
+        ctx.fillText('Page duration data will appear as trainee navigates', w/2, h/2);
+        return;
+    }
+
+    const max = entries[0][1];
+    const barH = Math.min(40, (h - 30) / entries.length);
+    entries.forEach(([page, sec], i) => {
+        const barW = (sec / max) * (w - 250);
+        const y = 15 + i * (barH + 4);
+        ctx.fillStyle = 'rgba(0,255,136,0.5)';
+        ctx.fillRect(180, y, barW, barH - 2);
+        ctx.fillStyle = '#8892a4'; ctx.font = '12px JetBrains Mono'; ctx.textAlign = 'right';
+        ctx.fillText(page.replace('trainee_', ''), 170, y + barH/2 + 3);
+        ctx.fillStyle = '#e0e6ed'; ctx.textAlign = 'left';
+        ctx.fillText(Math.round(sec) + 's', 190 + barW, y + barH/2 + 3);
+    });
+}
+
+function drawTopElements() {
+    const container = document.getElementById('bh-top-elements');
+    if (!container) return;
+    const counts = {};
+    behaviorData.clicks.forEach(e => {
+        const el = e.element_id || e.extra_data?.element || 'unknown';
+        if (el === 'click' || el === 'unknown') return;
+        counts[el] = (counts[el] || 0) + 1;
+    });
+    const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 12);
+    if (entries.length === 0) {
+        container.innerHTML = '<div style="color:var(--text3);padding:8px">No click data yet... 暂无点击数据</div>';
+        return;
+    }
+    const max = entries[0][1];
+    container.innerHTML = entries.map(([el, count]) => {
+        const pct = (count / max * 100).toFixed(0);
+        return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0">
+            <span style="flex:0 0 140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)">${el}</span>
+            <div style="flex:1;height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden">
+                <div style="width:${pct}%;height:100%;background:var(--cyan);border-radius:3px"></div>
+            </div>
+            <span style="flex:0 0 30px;text-align:right;color:var(--accent)">${count}</span>
+        </div>`;
+    }).join('');
+}
+
+// Load stored data on init + periodic refresh
+loadStoredBehavior();
+setInterval(loadStoredBehavior, 3000);
+</script>
+</body>
+</html>

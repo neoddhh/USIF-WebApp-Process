@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USIF — Trainee VR Training</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/trainee.css">
+</head>
+<body>
+    <!-- ====== STAGE 0: LOGIN ====== -->
+    <div id="stage-login" class="stage active">
+        <div class="login-container">
+            <div class="login-emblem">★</div>
+            <h1 class="login-title">USIF TRAINING SYSTEM</h1>
+            <p class="login-subtitle">Virtual Reality Military Training Platform</p>
+            <div class="login-form">
+                <div class="field">
+                    <label>TRAINEE NAME 学员姓名</label>
+                    <input type="text" id="trainee-name" placeholder="输入您的姓名" autocomplete="off">
+                </div>
+                <button class="btn-primary" id="btn-login">ENTER TRAINING ▶</button>
+            </div>
+            <p class="login-note">Your interactions will be recorded for research purposes<br>您的操作将被记录用于研究</p>
+        </div>
+    </div>
+
+    <!-- ====== STAGE 1: HR CONNECTION ====== -->
+    <div id="stage-hr" class="stage">
+        <div class="hr-container">
+            <div class="hr-header">
+                <h2>Heart Rate Sensor Connection</h2>
+                <p>Connecting to Polar H10 via BLE...</p>
+            </div>
+            <div class="hr-device-card">
+                <div class="hr-pulse-icon" id="hr-pulse">
+                    <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#00ff88" stroke-width="1.5">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                </div>
+                <h3>Polar H10</h3>
+                <p class="device-addr">BLE: A4:C1:38:7B:E2:42</p>
+                <div class="connection-steps">
+                    <div class="step done" id="step-scan"><span class="step-dot"></span> Scanning...</div>
+                    <div class="step" id="step-pair"><span class="step-dot"></span> Pairing...</div>
+                    <div class="step" id="step-baseline"><span class="step-dot"></span> Reading Baseline...</div>
+                    <div class="step" id="step-ready"><span class="step-dot"></span> Ready</div>
+                </div>
+            </div>
+            <div class="hr-live-panel">
+                <div class="hr-big-number">
+                    <span id="hr-bpm">--</span>
+                    <span class="hr-unit">BPM</span>
+                </div>
+                <canvas id="ecg-canvas" width="400" height="100"></canvas>
+                <div class="hr-stats">
+                    <div class="stat"><span class="stat-label">RMSSD</span><span class="stat-val" id="stat-rmssd">--</span></div>
+                    <div class="stat"><span class="stat-label">HRV</span><span class="stat-val" id="stat-hrv">--</span></div>
+                    <div class="stat"><span class="stat-label">Baseline</span><span class="stat-val" id="stat-baseline">--</span></div>
+                </div>
+            </div>
+            <button class="btn-primary" id="btn-enter-range" style="display:none">PROCEED TO RANGE ▶</button>
+        </div>
+    </div>
+
+    <!-- ====== STAGE 1.5: WEAPON PREPARATION (VR SIMULATION) ====== -->
+    <div id="stage-weapon" class="stage">
+        <!-- Academic Disclaimer Banner -->
+        <div class="vr-disclaimer">
+            <span class="vr-badge">VR SIMULATION</span>
+            <p>Note: This web-based interface simulates the VR tactile interaction workflow of the Pico 4 headset environment.
+            In the actual VR system, these weapon operations are performed through 6DoF controller tracking with haptic feedback.
+            This prototype is designed for expert heuristic evaluation (ISO 9241-210).</p>
+            <p class="vr-disclaimer-cn">注：本界面为 Pico 4 VR 触觉交互流程的 Web 端模拟原型，用于专家启发式评估。实际系统通过手柄追踪与触觉反馈完成以下操作。</p>
+        </div>
+
+        <div class="weapon-prep-container">
+            <h2 class="weapon-title">QBZ-95 WEAPON PREPARATION — 95式步枪操作准备</h2>
+            <p class="weapon-subtitle">Complete all steps before entering the shooting range 完成所有步骤后进入靶场</p>
+
+            <!-- Progress Steps -->
+            <div class="weapon-steps">
+                <div class="ws active" id="ws-1"><span class="ws-num">1</span><span class="ws-text">装弹匣<br>INSERT MAG</span></div>
+                <div class="ws-arrow">→</div>
+                <div class="ws" id="ws-2"><span class="ws-num">2</span><span class="ws-text">拉枪栓<br>PULL BOLT</span></div>
+                <div class="ws-arrow">→</div>
+                <div class="ws" id="ws-3"><span class="ws-num">3</span><span class="ws-text">解保险<br>SAFETY OFF</span></div>
+                <div class="ws-arrow">→</div>
+                <div class="ws" id="ws-4"><span class="ws-num">4</span><span class="ws-text">瞄准射击<br>READY</span></div>
+            </div>
+
+            <!-- Interactive Weapon View -->
+            <div class="weapon-view">
+                <canvas id="weapon-canvas" width="900" height="500"></canvas>
+
+                <!-- Draggable Magazine -->
+                <div class="weapon-part" id="drag-magazine" draggable="true">
+                    <div class="part-icon">📦</div>
+                    <div class="part-label">弹匣 Magazine<br><small>拖动到枪体插槽</small></div>
+                </div>
+
+                <!-- Magazine Slot Indicator -->
+                <div class="weapon-slot" id="slot-magazine">
+                    <div class="slot-outline"></div>
+                    <div class="slot-label">弹匣插槽<br>MAGAZINE SLOT</div>
+                </div>
+
+                <!-- Bolt Handle (clickable) -->
+                <div class="weapon-action hidden" id="action-bolt">
+                    <div class="action-area" id="bolt-handle">
+                        <div class="bolt-arrow">⟵ 向后拉 PULL</div>
+                    </div>
+                    <div class="action-label">拉枪栓上膛 / Pull charging handle</div>
+                </div>
+
+                <!-- Safety Switch (clickable) -->
+                <div class="weapon-action hidden" id="action-safety">
+                    <div class="action-area" id="safety-switch">
+                        <div class="safety-indicator safe">SAFE 保险</div>
+                    </div>
+                    <div class="action-label">点击解除保险 / Click to disengage safety</div>
+                </div>
+
+                <!-- Step Instructions -->
+                <div class="weapon-instruction" id="weapon-instruction">
+                    <span class="inst-icon">👆</span>
+                    <span class="inst-text" id="inst-text">将弹匣拖动至枪体下方插槽 — Drag the magazine to the weapon slot below</span>
+                </div>
+            </div>
+
+            <!-- Ready button (hidden until all steps complete) -->
+            <button class="btn-primary" id="btn-weapon-ready" style="display:none">ENTER SHOOTING RANGE 进入靶场 ▶</button>
+        </div>
+    </div>
+
+    <!-- ====== STAGE 2: 3D SHOOTING RANGE ====== -->
+    <div id="stage-range" class="stage">
+        <!-- Three.js canvas will be inserted here -->
+        <div id="three-container"></div>
+
+        <!-- HUD Overlay -->
+        <div id="hud" class="hud-overlay" style="display:none">
+            <!-- Top Left: Heart Rate -->
+            <div class="hud-tl">
+                <div class="hud-hr-group">
+                    <span class="hud-heart" id="hud-heart">♥</span>
+                    <span class="hud-hr-val" id="hud-hr-val">72</span>
+                    <span class="hud-hr-unit">BPM</span>
+                </div>
+                <div class="hud-stress-container">
+                    <div class="hud-stress-bar"><div class="hud-stress-fill" id="hud-stress-fill"></div></div>
+                    <span class="hud-stress-label" id="hud-stress-label">Stress: LOW</span>
+                </div>
+            </div>
+
+            <!-- Top Right: Score & Timer -->
+            <div class="hud-tr">
+                <div class="hud-data-block">
+                    <span class="hud-label">ACCURACY</span>
+                    <span class="hud-value" id="hud-accuracy">0.0%</span>
+                </div>
+                <div class="hud-data-block">
+                    <span class="hud-label">SCORE</span>
+                    <span class="hud-value" id="hud-score">0</span>
+                </div>
+                <div class="hud-data-block">
+                    <span class="hud-label">SESSION</span>
+                    <span class="hud-value" id="hud-timer">00:00</span>
+                </div>
+            </div>
+
+            <!-- Bottom Right: Ammo & Level -->
+            <div class="hud-br">
+                <div class="hud-ammo">
+                    <span class="hud-ammo-current" id="hud-ammo">30</span>
+                    <span class="hud-ammo-sep">/</span>
+                    <span class="hud-ammo-max">30</span>
+                </div>
+                <div class="hud-level-info">
+                    <span class="hud-level-badge" id="hud-level">L1</span>
+                    <span class="hud-level-name" id="hud-level-name">Familiarization</span>
+                </div>
+            </div>
+
+            <!-- Bottom Left: Stats -->
+            <div class="hud-bl">
+                <div class="hud-mini-stat">FIRED: <span id="hud-fired">0</span></div>
+                <div class="hud-mini-stat">HITS: <span id="hud-hits">0</span></div>
+                <div class="hud-mini-stat">MISS: <span id="hud-miss">0</span></div>
+            </div>
+
+            <!-- Center: Crosshair -->
+            <div class="hud-crosshair">
+                <svg viewBox="0 0 80 80" width="80" height="80">
+                    <circle cx="40" cy="40" r="25" fill="none" stroke="rgba(0,255,136,0.5)" stroke-width="1"/>
+                    <circle cx="40" cy="40" r="2" fill="#00ff88"/>
+                    <line x1="40" y1="8" x2="40" y2="20" stroke="#00ff88" stroke-width="1.5" opacity="0.8"/>
+                    <line x1="40" y1="60" x2="40" y2="72" stroke="#00ff88" stroke-width="1.5" opacity="0.8"/>
+                    <line x1="8" y1="40" x2="20" y2="40" stroke="#00ff88" stroke-width="1.5" opacity="0.8"/>
+                    <line x1="60" y1="40" x2="72" y2="40" stroke="#00ff88" stroke-width="1.5" opacity="0.8"/>
+                </svg>
+            </div>
+
+            <!-- Center Message -->
+            <div class="hud-center-msg" id="hud-msg"></div>
+
+            <!-- Reload Prompt -->
+            <div class="hud-reload" id="hud-reload" style="display:none">
+                ⚠ PRESS <kbd>R</kbd> TO RELOAD
+            </div>
+
+            <!-- Level Control (for expert testing) -->
+            <div class="hud-level-ctrl">
+                <button class="hud-lvl-btn active" data-level="1">L1</button>
+                <button class="hud-lvl-btn" data-level="2">L2</button>
+                <button class="hud-lvl-btn" data-level="3">L3</button>
+            </div>
+
+            <!-- Scan Lines -->
+            <div class="hud-scanlines"></div>
+        </div>
+
+        <!-- Lock screen (click to start) -->
+        <div id="lock-screen" class="lock-overlay">
+            <div class="lock-content">
+                <div class="lock-icon">◈</div>
+                <h2>Military VR Training Simulator</h2>
+                <p>CLICK TO ENTER TRAINING ZONE</p>
+                <div class="lock-controls">
+                    <span>🖱️ Left Click = Shoot</span>
+                    <span>R = Reload</span>
+                    <span>Mouse = Look</span>
+                    <span>1/2/3 = Change Level</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== STAGE 3: BREATHING INTERVENTION ====== -->
+    <div id="stage-breathing" class="stage">
+        <div class="breathing-fullscreen">
+            <h2 class="breathing-warn">⚠ Stress Detected — Breathing Exercise Required</h2>
+            <div class="breathing-circle" id="breath-circle">
+                <div class="breathing-inner">
+                    <span class="breath-phase" id="breath-phase">INHALE</span>
+                    <span class="breath-timer" id="breath-timer">4</span>
+                    <span class="breath-unit">seconds</span>
+                </div>
+            </div>
+            <div class="breathing-steps">
+                <div class="bstep active" data-step="inhale"><span>Inhale</span><small>4s</small></div>
+                <div class="bstep" data-step="hold"><span>Hold</span><small>7s</small></div>
+                <div class="bstep" data-step="exhale"><span>Exhale</span><small>8s</small></div>
+            </div>
+            <p class="breathing-note">Training resumes after HRV recovery</p>
+        </div>
+    </div>
+
+    <!-- ====== STAGE 4: SESSION COMPLETE ====== -->
+    <div id="stage-complete" class="stage">
+        <div class="complete-container">
+            <div class="complete-icon">✅</div>
+            <h2>Training Session Complete</h2>
+            <div class="complete-stats" id="final-stats">
+                <!-- Filled by JS -->
+            </div>
+            <button class="btn-primary" id="btn-survey">PROCEED TO EVALUATION ▶</button>
+        </div>
+    </div>
+
+    <!-- ====== VR HEADSET LENS OVERLAY ====== -->
+    <div class="vr-lens" id="vr-lens"></div>
+    <div class="vr-scanlines"></div>
+    <div class="vr-pixelgrid"></div>
+    <div class="vr-lens-ring"></div>
+    <div class="vr-edge-warp"></div>
+    <div class="vr-edge-stretch"></div>
+    <div class="vr-mode-badge">◉ VR SIMULATION MODE — PICO 4 EMULATION</div>
+
+    <!-- SVG Barrel Distortion Filter -->
+    <svg width="0" height="0" style="position:absolute">
+        <defs>
+            <filter id="vr-barrel-distortion">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="0" result="blur0"/>
+                <!-- Slight barrel distortion at edges via displacement map -->
+                <feTurbulence type="turbulence" baseFrequency="0.008" numOctaves="1" seed="2" result="turb"/>
+                <feDisplacementMap in="SourceGraphic" in2="turb" scale="3" xChannelSelector="R" yChannelSelector="G" result="distort"/>
+                <feComposite in="distort" in2="SourceGraphic" operator="in"/>
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- ====== VR CONTROLLERS (Left + Right) ====== -->
+    <!-- Left Controller: Movement (WASD / Joystick) -->
+    <div class="vr-controller vr-ctrl-left" id="ctrl-left">
+        <div class="ctrl-label">LEFT · 移动</div>
+        <canvas class="ctrl-canvas" id="ctrl-canvas-left" width="220" height="480"></canvas>
+    </div>
+
+    <!-- Right Controller: Shooting (Trigger / Buttons) -->
+    <div class="vr-controller vr-ctrl-right" id="ctrl-right">
+        <div class="ctrl-label">RIGHT · 射击</div>
+        <canvas class="ctrl-canvas" id="ctrl-canvas-right" width="220" height="480"></canvas>
+    </div>
+
+    <!-- Controller Interaction Script -->
+    <script>
+    (function() {
+        // Track active buttons
+        const state = {
+            w: false, a: false, s: false, d: false,
+            trigger: false, grip: false, menu: false, thumbstick: false,
+            reload: false
+        };
+
+        // Listen for keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'w' || e.key === 'W') state.w = true;
+            if (e.key === 'a' || e.key === 'A') state.a = true;
+            if (e.key === 's' || e.key === 'S') state.s = true;
+            if (e.key === 'd' || e.key === 'D') state.d = true;
+            if (e.key === 'r' || e.key === 'R') { state.reload = true; setTimeout(() => state.reload = false, 500); }
+            if (e.key === 'Escape') state.menu = true;
+            state.thumbstick = state.w || state.a || state.s || state.d;
+            drawControllers();
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'w' || e.key === 'W') state.w = false;
+            if (e.key === 'a' || e.key === 'A') state.a = false;
+            if (e.key === 's' || e.key === 'S') state.s = false;
+            if (e.key === 'd' || e.key === 'D') state.d = false;
+            if (e.key === 'Escape') state.menu = false;
+            state.thumbstick = state.w || state.a || state.s || state.d;
+            drawControllers();
+        });
+        document.addEventListener('mousedown', (e) => {
+            if (e.button === 0) { state.trigger = true; drawControllers(); }
+            if (e.button === 2) { state.grip = true; drawControllers(); }
+        });
+        document.addEventListener('mouseup', (e) => {
+            if (e.button === 0) { state.trigger = false; drawControllers(); }
+            if (e.button === 2) { state.grip = false; drawControllers(); }
+        });
+
+        function drawControllers() {
+            drawLeftController();
+            drawRightController();
+        }
+
+        function drawLeftController() {
+            const c = document.getElementById('ctrl-canvas-left');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const w = c.width, h = c.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2, baseY = 120;
+
+            // Controller body
+            ctx.fillStyle = '#1a1e28';
+            ctx.strokeStyle = '#2a3040';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx - 30, baseY, 60, 200, 14);
+            ctx.fill(); ctx.stroke();
+
+            // Ring (tracking ring at top)
+            ctx.strokeStyle = state.thumbstick ? '#00ff88' : '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(cx, baseY - 10, 35, 12, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Thumbstick
+            const stickColor = state.thumbstick ? '#00ff88' : '#444';
+            ctx.fillStyle = stickColor;
+            ctx.strokeStyle = state.thumbstick ? '#00ff88' : '#555';
+            ctx.lineWidth = 2;
+            // Stick position based on WASD
+            let stickX = cx, stickY = baseY + 40;
+            if (state.w) stickY -= 6;
+            if (state.s) stickY += 6;
+            if (state.a) stickX -= 6;
+            if (state.d) stickX += 6;
+            ctx.beginPath();
+            ctx.arc(stickX, stickY, 14, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            // Stick base ring
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, baseY + 40, 18, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // WASD labels around stick
+            ctx.fillStyle = state.w ? '#00ff88' : '#444';
+            ctx.font = '10px JetBrains Mono'; ctx.textAlign = 'center';
+            ctx.fillText('W', cx, baseY + 18);
+            ctx.fillStyle = state.s ? '#00ff88' : '#444';
+            ctx.fillText('S', cx, baseY + 68);
+            ctx.fillStyle = state.a ? '#00ff88' : '#444';
+            ctx.fillText('A', cx - 28, baseY + 44);
+            ctx.fillStyle = state.d ? '#00ff88' : '#444';
+            ctx.fillText('D', cx + 28, baseY + 44);
+
+            // Y/X buttons
+            ctx.fillStyle = '#333';
+            ctx.beginPath(); ctx.arc(cx - 12, baseY + 80, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + 12, baseY + 80, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#555'; ctx.font = '8px sans-serif';
+            ctx.fillText('Y', cx - 12, baseY + 83);
+            ctx.fillText('X', cx + 12, baseY + 83);
+
+            // Menu button
+            ctx.fillStyle = state.menu ? '#00ff88' : '#333';
+            ctx.beginPath();
+            ctx.roundRect(cx - 8, baseY + 100, 16, 6, 2);
+            ctx.fill();
+            ctx.fillStyle = '#555'; ctx.font = '7px sans-serif';
+            ctx.fillText('≡', cx, baseY + 118);
+
+            // Grip (side button)
+            ctx.fillStyle = state.grip ? '#00ff88' : '#2a2e38';
+            ctx.strokeStyle = state.grip ? '#00ff88' : '#3a4050';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(cx - 36, baseY + 120, 8, 50, 3);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#555'; ctx.font = '7px sans-serif';
+            ctx.save(); ctx.translate(cx - 42, baseY + 155);
+            ctx.rotate(-Math.PI / 2); ctx.fillText('GRIP', 0, 0); ctx.restore();
+
+            // Trigger
+            ctx.fillStyle = '#2a2e38';
+            ctx.strokeStyle = '#3a4050';
+            ctx.beginPath();
+            ctx.moveTo(cx - 8, baseY + 185);
+            ctx.quadraticCurveTo(cx, baseY + 220, cx + 8, baseY + 185);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Handle
+            ctx.fillStyle = '#1a1e28';
+            ctx.strokeStyle = '#2a3040';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx - 18, baseY + 190, 36, 100, [0, 0, 10, 10]);
+            ctx.fill(); ctx.stroke();
+
+            // "移动" label
+            ctx.fillStyle = 'rgba(0,255,136,0.3)';
+            ctx.font = '9px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('MOVEMENT', cx, h - 10);
+        }
+
+        function drawRightController() {
+            const c = document.getElementById('ctrl-canvas-right');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const w = c.width, h = c.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2, baseY = 120;
+
+            // Controller body
+            ctx.fillStyle = '#1a1e28';
+            ctx.strokeStyle = '#2a3040';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx - 30, baseY, 60, 200, 14);
+            ctx.fill(); ctx.stroke();
+
+            // Ring (tracking ring)
+            ctx.strokeStyle = state.trigger ? '#ff3366' : '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(cx, baseY - 10, 35, 12, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Right thumbstick (aim)
+            ctx.fillStyle = '#444';
+            ctx.strokeStyle = '#555';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, baseY + 40, 14, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, baseY + 40, 18, 0, Math.PI * 2);
+            ctx.stroke();
+            // Label
+            ctx.fillStyle = '#555'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('AIM', cx, baseY + 18);
+
+            // A/B buttons
+            const aActive = state.reload;
+            ctx.fillStyle = aActive ? '#00ff88' : '#333';
+            ctx.beginPath(); ctx.arc(cx - 12, baseY + 80, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#333';
+            ctx.beginPath(); ctx.arc(cx + 12, baseY + 80, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = aActive ? '#000' : '#555'; ctx.font = '8px sans-serif';
+            ctx.fillText('A', cx - 12, baseY + 83);
+            ctx.fillStyle = '#555';
+            ctx.fillText('B', cx + 12, baseY + 83);
+            // R label under A
+            if (aActive) {
+                ctx.fillStyle = '#00ff88'; ctx.font = '7px JetBrains Mono';
+                ctx.fillText('RELOAD', cx - 12, baseY + 97);
+            }
+
+            // Pico button
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.roundRect(cx - 8, baseY + 100, 16, 6, 2);
+            ctx.fill();
+
+            // Grip (side)
+            ctx.fillStyle = state.grip ? '#ff6b35' : '#2a2e38';
+            ctx.strokeStyle = state.grip ? '#ff6b35' : '#3a4050';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(cx + 28, baseY + 120, 8, 50, 3);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#555'; ctx.font = '7px sans-serif';
+            ctx.save(); ctx.translate(cx + 46, baseY + 155);
+            ctx.rotate(Math.PI / 2); ctx.fillText('GRIP', 0, 0); ctx.restore();
+
+            // ★ TRIGGER — most important button ★
+            const trigActive = state.trigger;
+            ctx.fillStyle = trigActive ? '#ff3366' : '#2a2e38';
+            ctx.strokeStyle = trigActive ? '#ff3366' : '#3a4050';
+            ctx.lineWidth = trigActive ? 3 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 8, baseY + 185);
+            ctx.quadraticCurveTo(cx, baseY + 220, cx + 8, baseY + 185);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Trigger glow when firing
+            if (trigActive) {
+                ctx.shadowColor = '#ff3366';
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.moveTo(cx - 8, baseY + 185);
+                ctx.quadraticCurveTo(cx, baseY + 220, cx + 8, baseY + 185);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // "FIRE" flash
+                ctx.fillStyle = '#ff3366';
+                ctx.font = 'bold 10px JetBrains Mono';
+                ctx.fillText('FIRE', cx, baseY + 180);
+            }
+
+            // Trigger label
+            ctx.fillStyle = trigActive ? '#ff3366' : '#444';
+            ctx.font = '7px JetBrains Mono';
+            ctx.fillText('TRIGGER', cx, baseY + 230);
+
+            // Handle
+            ctx.fillStyle = '#1a1e28';
+            ctx.strokeStyle = '#2a3040';
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.roundRect(cx - 18, baseY + 190, 36, 100, [0, 0, 10, 10]);
+            ctx.fill(); ctx.stroke();
+
+            // "射击" label
+            ctx.fillStyle = 'rgba(255,51,102,0.3)';
+            ctx.font = '9px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('SHOOTING', cx, h - 10);
+        }
+
+        // Initial draw
+        document.addEventListener('DOMContentLoaded', () => {
+            drawControllers();
+            // Redraw periodically to maintain visual
+            setInterval(drawControllers, 200);
+        });
+    })();
+    </script>
+
+    <!-- Weapon Prep JS (inline for self-contained) -->
+    <script>
+    (function() {
+        // Wait for DOM
+        document.addEventListener('DOMContentLoaded', () => {
+            initWeaponPrep();
+            initVRLens();
+        });
+
+        function initVRLens() {
+            // Show VR lens only on weapon and range stages
+            const lens = document.getElementById('vr-lens');
+            // VR lens is always visible via CSS, controlled by z-index
+        }
+
+        function initWeaponPrep() {
+            const canvas = document.getElementById('weapon-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let currentStep = 1; // 1=magazine, 2=bolt, 3=safety, 4=ready
+            let magInserted = false;
+            let boltPulled = false;
+            let safetyOff = false;
+            let boltDragStart = null;
+            let boltProgress = 0;
+
+            // Draw QBZ-95 rifle
+            function drawRifle() {
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                // Background grid
+                ctx.strokeStyle = 'rgba(0,255,136,0.03)';
+                ctx.lineWidth = 0.5;
+                for (let x = 0; x < w; x += 30) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                }
+                for (let y = 0; y < h; y += 30) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                }
+
+                // === QBZ-95 Side View (bullpup configuration) ===
+                const cx = w / 2 - 20;
+                const cy = h / 2 - 20;
+
+                // Main body / receiver (bullpup — magazine behind grip)
+                ctx.fillStyle = '#2d3529';
+                ctx.strokeStyle = '#4a5a42';
+                ctx.lineWidth = 2;
+
+                // Upper receiver
+                ctx.beginPath();
+                ctx.roundRect(cx - 180, cy - 20, 380, 40, 4);
+                ctx.fill(); ctx.stroke();
+
+                // Lower receiver (wider near stock)
+                ctx.fillStyle = '#252e22';
+                ctx.beginPath();
+                ctx.roundRect(cx + 40, cy + 15, 160, 35, 3);
+                ctx.fill(); ctx.stroke();
+
+                // Barrel
+                ctx.fillStyle = '#3a3a3a';
+                ctx.strokeStyle = '#555';
+                ctx.beginPath();
+                ctx.roundRect(cx - 340, cy - 8, 170, 16, 2);
+                ctx.fill(); ctx.stroke();
+
+                // Barrel shroud / handguard
+                ctx.fillStyle = '#323b2e';
+                ctx.strokeStyle = '#4a5a42';
+                ctx.beginPath();
+                ctx.roundRect(cx - 180, cy - 24, 100, 48, 6);
+                ctx.fill(); ctx.stroke();
+
+                // Muzzle / flash hider
+                ctx.fillStyle = '#444';
+                ctx.beginPath();
+                ctx.roundRect(cx - 355, cy - 10, 20, 20, 2);
+                ctx.fill(); ctx.stroke();
+
+                // Front sight
+                ctx.fillStyle = '#555';
+                ctx.fillRect(cx - 170, cy - 34, 4, 14);
+                ctx.fillRect(cx - 174, cy - 36, 12, 4);
+
+                // Carry handle / sight rail (QBZ-95 distinctive feature)
+                ctx.fillStyle = '#363d32';
+                ctx.strokeStyle = '#4a5a42';
+                ctx.beginPath();
+                ctx.roundRect(cx - 100, cy - 42, 180, 22, 3);
+                ctx.fill(); ctx.stroke();
+
+                // Rear sight on carry handle
+                ctx.fillStyle = '#555';
+                ctx.fillRect(cx + 72, cy - 44, 6, 8);
+
+                // Scope / optical sight
+                ctx.fillStyle = '#333';
+                ctx.strokeStyle = '#555';
+                ctx.beginPath();
+                ctx.ellipse(cx - 10, cy - 48, 40, 10, 0, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                // Scope lens
+                ctx.fillStyle = 'rgba(0,180,255,0.3)';
+                ctx.beginPath();
+                ctx.arc(cx - 48, cy - 48, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pistol grip
+                ctx.fillStyle = '#252e22';
+                ctx.strokeStyle = '#4a5a42';
+                ctx.beginPath();
+                ctx.moveTo(cx + 10, cy + 18);
+                ctx.lineTo(cx + 20, cy + 18);
+                ctx.lineTo(cx + 25, cy + 75);
+                ctx.lineTo(cx + 5, cy + 80);
+                ctx.lineTo(cx, cy + 70);
+                ctx.lineTo(cx + 5, cy + 18);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+
+                // Trigger guard
+                ctx.strokeStyle = '#4a5a42';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(cx + 13, cy + 40, 12, 0.2, Math.PI - 0.2);
+                ctx.stroke();
+
+                // Trigger
+                ctx.fillStyle = '#444';
+                ctx.fillRect(cx + 11, cy + 28, 3, 12);
+
+                // Stock (bullpup — integrated with receiver)
+                ctx.fillStyle = '#2a3326';
+                ctx.strokeStyle = '#4a5a42';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(cx + 100, cy - 18, 120, 68, [0, 8, 8, 4]);
+                ctx.fill(); ctx.stroke();
+
+                // Butt plate
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(cx + 218, cy - 14, 6, 60);
+
+                // === MAGAZINE (conditional) ===
+                if (magInserted) {
+                    // Magazine in weapon (behind grip — bullpup)
+                    ctx.fillStyle = '#3d4538';
+                    ctx.strokeStyle = '#00ff88';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(cx + 60, cy + 20, 30, 85, 4);
+                    ctx.fill(); ctx.stroke();
+                    // Mag ridges
+                    ctx.fillStyle = '#4a5a42';
+                    for (let i = 0; i < 4; i++) {
+                        ctx.fillRect(cx + 64, cy + 32 + i * 18, 22, 2);
+                    }
+                    // "Loaded" label
+                    ctx.fillStyle = '#00ff88';
+                    ctx.font = '10px monospace';
+                    ctx.fillText('30 RDS', cx + 62, cy + 115);
+                } else {
+                    // Empty magazine well (slot indicator)
+                    ctx.strokeStyle = '#ff6b35';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    ctx.roundRect(cx + 60, cy + 20, 30, 85, 4);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    // Arrow pointing to slot
+                    ctx.fillStyle = '#ff6b35';
+                    ctx.font = '11px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('▲ INSERT', cx + 75, cy + 118);
+                    ctx.textAlign = 'left';
+                }
+
+                // === BOLT HANDLE (right side, shown for step 2) ===
+                if (currentStep >= 2 && !boltPulled) {
+                    const boltX = cx + 80 + boltProgress * 40;
+                    ctx.fillStyle = boltProgress > 0.8 ? '#00ff88' : '#ff6b35';
+                    ctx.strokeStyle = '#555';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(boltX, cy - 10, 16, 12, 2);
+                    ctx.fill(); ctx.stroke();
+                    // Handle knob
+                    ctx.beginPath();
+                    ctx.arc(boltX + 8, cy - 14, 5, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                } else if (boltPulled) {
+                    // Bolt forward (chambered)
+                    ctx.fillStyle = '#00ff88';
+                    ctx.beginPath();
+                    ctx.roundRect(cx + 80, cy - 10, 16, 12, 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#00ff8855';
+                    ctx.font = '10px monospace';
+                    ctx.fillText('CHAMBERED', cx + 30, cy - 16);
+                }
+
+                // === SAFETY SELECTOR (step 3) ===
+                const safetyX = cx + 25;
+                const safetyY = cy + 10;
+                if (currentStep >= 3 || safetyOff) {
+                    ctx.fillStyle = safetyOff ? '#00ff88' : '#ff3366';
+                    ctx.strokeStyle = '#555';
+                    ctx.lineWidth = 1.5;
+                    // Safety lever
+                    ctx.beginPath();
+                    ctx.arc(safetyX, safetyY, 6, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                    // Position indicator
+                    const angle = safetyOff ? Math.PI * 0.75 : 0;
+                    ctx.strokeStyle = safetyOff ? '#00ff88' : '#ff3366';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(safetyX, safetyY);
+                    ctx.lineTo(safetyX + Math.cos(angle) * 12, safetyY + Math.sin(angle) * 12);
+                    ctx.stroke();
+                    // Label
+                    ctx.fillStyle = safetyOff ? '#00ff88' : '#ff3366';
+                    ctx.font = '9px monospace';
+                    ctx.fillText(safetyOff ? 'FIRE' : 'SAFE', safetyX + 16, safetyY + 4);
+                }
+
+                // === LABELS ===
+                ctx.fillStyle = 'rgba(0,255,136,0.5)';
+                ctx.font = '13px "JetBrains Mono", monospace';
+                ctx.fillText('QBZ-95 / 95式自动步枪', 20, 30);
+                ctx.fillStyle = 'rgba(0,212,255,0.4)';
+                ctx.font = '10px "JetBrains Mono", monospace';
+                ctx.fillText('5.8×42mm | 30 ROUND MAGAZINE | BULLPUP', 20, 48);
+
+                // Caliber marking on receiver
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                ctx.font = '8px monospace';
+                ctx.fillText('5.8mm', cx - 60, cy + 10);
+
+                // Status
+                ctx.fillStyle = '#00ff88';
+                ctx.font = 'bold 12px monospace';
+                ctx.textAlign = 'right';
+                const status = !magInserted ? 'STATUS: NO MAGAZINE' :
+                               !boltPulled ? 'STATUS: UNCHAMBERED' :
+                               !safetyOff ? 'STATUS: SAFETY ON' :
+                               'STATUS: READY TO FIRE ✓';
+                ctx.fillText(status, w - 20, 30);
+                ctx.textAlign = 'left';
+
+                // Step indicator on rifle
+                if (currentStep <= 3) {
+                    ctx.fillStyle = 'rgba(255,107,53,0.6)';
+                    ctx.font = '11px monospace';
+                    const stepTexts = {
+                        1: '← 拖动弹匣至此处 DRAG MAG HERE',
+                        2: '← 按住并向后拖动 HOLD & DRAG BACK',
+                        3: '← 点击切换 CLICK TO SWITCH'
+                    };
+                    const stepPositions = {
+                        1: [cx + 95, cy + 130],
+                        2: [cx + 100, cy - 26],
+                        3: [safetyX + 30, safetyY + 20]
+                    };
+                    const pos = stepPositions[currentStep];
+                    ctx.fillText(stepTexts[currentStep], pos[0], pos[1]);
+                }
+            }
+
+            drawRifle();
+
+            // === DRAG & DROP: Magazine ===
+            const dragMag = document.getElementById('drag-magazine');
+            const slotMag = document.getElementById('slot-magazine');
+
+            if (dragMag && slotMag) {
+                dragMag.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', 'magazine');
+                    dragMag.style.opacity = '0.5';
+                });
+                dragMag.addEventListener('dragend', () => {
+                    dragMag.style.opacity = '1';
+                });
+
+                // Also support click-to-insert for simpler UX
+                dragMag.addEventListener('click', () => {
+                    if (currentStep === 1) insertMagazine();
+                });
+
+                slotMag.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    slotMag.classList.add('filled');
+                });
+                slotMag.addEventListener('dragleave', () => {
+                    if (!magInserted) slotMag.classList.remove('filled');
+                });
+                slotMag.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    if (currentStep === 1) insertMagazine();
+                });
+
+                // Click on slot also works
+                slotMag.addEventListener('click', () => {
+                    if (currentStep === 1) insertMagazine();
+                });
+            }
+
+            function insertMagazine() {
+                magInserted = true;
+                if (dragMag) dragMag.classList.add('hidden');
+                if (slotMag) slotMag.classList.add('filled');
+                advanceStep(2);
+                drawRifle();
+            }
+
+            // === BOLT: Click and drag ===
+            const boltEl = document.getElementById('bolt-handle');
+            if (boltEl) {
+                let dragging = false;
+                boltEl.addEventListener('mousedown', (e) => {
+                    if (currentStep !== 2) return;
+                    dragging = true;
+                    boltDragStart = e.clientX;
+                    e.preventDefault();
+                });
+                document.addEventListener('mousemove', (e) => {
+                    if (!dragging || currentStep !== 2) return;
+                    const dx = e.clientX - boltDragStart;
+                    boltProgress = Math.min(1, Math.max(0, dx / 120));
+                    drawRifle();
+                });
+                document.addEventListener('mouseup', () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    if (boltProgress > 0.8) {
+                        boltPulled = true;
+                        boltProgress = 0;
+                        advanceStep(3);
+                    } else {
+                        boltProgress = 0;
+                    }
+                    drawRifle();
+                });
+
+                // Simple click also works
+                boltEl.addEventListener('click', () => {
+                    if (currentStep === 2) {
+                        boltPulled = true;
+                        boltProgress = 0;
+                        advanceStep(3);
+                        drawRifle();
+                    }
+                });
+            }
+
+            // === SAFETY: Click to toggle ===
+            const safetyEl = document.getElementById('safety-switch');
+            if (safetyEl) {
+                safetyEl.addEventListener('click', () => {
+                    if (currentStep !== 3) return;
+                    safetyOff = true;
+                    const indicator = safetyEl.querySelector('.safety-indicator');
+                    if (indicator) {
+                        indicator.textContent = 'FIRE 射击';
+                        indicator.classList.remove('safe');
+                        indicator.classList.add('fire');
+                    }
+                    advanceStep(4);
+                    drawRifle();
+                });
+            }
+
+            // === READY BUTTON ===
+            const btnReady = document.getElementById('btn-weapon-ready');
+            if (btnReady) {
+                btnReady.addEventListener('click', () => {
+                    // Proceed to 3D range (dispatched to main.js)
+                    window.dispatchEvent(new CustomEvent('weapon-ready'));
+                });
+            }
+
+            function advanceStep(newStep) {
+                currentStep = newStep;
+
+                // Update step indicators
+                for (let i = 1; i <= 4; i++) {
+                    const el = document.getElementById(`ws-${i}`);
+                    if (!el) continue;
+                    el.classList.remove('active', 'done', 'just-done');
+                    if (i < newStep) {
+                        el.classList.add('done', 'just-done');
+                        setTimeout(() => el.classList.remove('just-done'), 600);
+                    }
+                    else if (i === newStep) el.classList.add('active');
+                }
+
+                // Show/hide action elements
+                const actionBolt = document.getElementById('action-bolt');
+                const actionSafety = document.getElementById('action-safety');
+                const slotMag = document.getElementById('slot-magazine');
+
+                if (newStep >= 2) {
+                    if (actionBolt) actionBolt.classList.remove('hidden');
+                    if (slotMag) slotMag.classList.add('hidden');
+                }
+                if (newStep >= 3) {
+                    if (actionBolt) actionBolt.classList.add('hidden');
+                    if (actionSafety) actionSafety.classList.remove('hidden');
+                }
+                if (newStep >= 4) {
+                    if (actionSafety) actionSafety.classList.add('hidden');
+                    if (btnReady) btnReady.style.display = 'block';
+                }
+
+                // Update instruction
+                const instText = document.getElementById('inst-text');
+                const instructions = {
+                    1: '将弹匣拖动至枪体下方插槽 — Drag the magazine to the weapon slot below',
+                    2: '按住枪栓向右拖动完成上膛（或点击）— Hold and drag the bolt handle right (or click)',
+                    3: '点击保险开关切换至射击模式 — Click the safety selector to switch to FIRE mode',
+                    4: '✓ 武器准备完毕！点击下方按钮进入靶场 — Weapon ready! Click below to enter the range'
+                };
+                if (instText) instText.textContent = instructions[newStep] || '';
+
+                const instIcon = document.querySelector('.inst-icon');
+                if (instIcon) instIcon.textContent = newStep === 4 ? '✅' : '👆';
+            }
+        }
+    })();
+    </script>
+
+    <script type="module" src="js/trainee/main.js"></script>
+</body>
+</html>

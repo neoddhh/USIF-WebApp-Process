@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USIF Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e17;--bg2:#0d1220;--card:rgba(15,20,35,0.92);--border:rgba(0,255,136,0.12);--accent:#00ff88;--cyan:#00d4ff;--warn:#ff6b35;--danger:#ff3366;--text:#e0e6ed;--text2:#8892a4;--text3:#5a6478;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* Login */
+#login-screen{display:flex;align-items:center;justify-content:center;height:100vh;background:var(--bg)}
+.login-card{width:380px;padding:40px;background:var(--card);border:1px solid var(--border);border-radius:16px;text-align:center;backdrop-filter:blur(12px)}
+.login-card .emblem{font-size:2.5rem;color:var(--accent);text-shadow:0 0 30px rgba(0,255,136,0.4);margin-bottom:12px}
+.login-card h2{font-size:1rem;font-weight:800;letter-spacing:3px;color:var(--accent);margin-bottom:4px}
+.login-card p{font-size:0.7rem;color:var(--text3);margin-bottom:28px}
+.login-card .field{margin-bottom:16px;text-align:left}
+.login-card label{display:block;font-size:0.6rem;font-weight:600;letter-spacing:2px;color:var(--accent);margin-bottom:6px}
+.login-card input{width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text);font-family:var(--mono);font-size:0.9rem}
+.login-card input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,255,136,0.1)}
+.login-card .btn-login{width:100%;padding:12px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--accent),#00cc6a);color:#0a0e17;font-weight:700;font-size:0.85rem;letter-spacing:2px;cursor:pointer;transition:all 0.3s;font-family:var(--sans)}
+.login-card .btn-login:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,255,136,0.3)}
+.login-card .error{color:var(--danger);font-size:0.7rem;margin-top:10px;display:none}
+
+/* Dashboard */
+#dashboard{display:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-left .logo{font-size:1.2rem;color:var(--accent)}
+.topbar-left h1{font-size:0.8rem;font-weight:800;letter-spacing:2px;color:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.topbar-right .admin-name{font-size:0.75rem;color:var(--text2)}
+.topbar-right .btn-logout{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text2);font-size:0.7rem;cursor:pointer;transition:all 0.3s}
+.topbar-right .btn-logout:hover{border-color:var(--danger);color:var(--danger)}
+
+/* Tabs */
+.tabs{display:flex;gap:0;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px}
+.tab{padding:12px 20px;font-size:0.72rem;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.3s;letter-spacing:0.5px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* Content */
+.content{padding:24px;max-width:1200px;margin:0 auto}
+.tab-page{display:none;animation:fadeIn 0.4s ease}
+.tab-page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;transition:all 0.3s}
+.stat-card:hover{border-color:var(--accent);box-shadow:0 0 16px rgba(0,255,136,0.06)}
+.stat-card .sc-label{font-size:0.55rem;font-weight:600;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase}
+.stat-card .sc-value{font-family:var(--mono);font-size:1.6rem;font-weight:800;margin:4px 0}
+.sc-green .sc-value{color:var(--accent)}
+.sc-cyan .sc-value{color:var(--cyan)}
+.sc-warn .sc-value{color:var(--warn)}
+.sc-red .sc-value{color:var(--danger)}
+
+/* Panel */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;backdrop-filter:blur(10px)}
+.panel-title{font-size:0.65rem;font-weight:700;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
+
+/* Table */
+.data-table{width:100%;border-collapse:collapse;font-size:0.72rem}
+.data-table th{font-size:0.58rem;font-weight:700;letter-spacing:1px;color:var(--text3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;text-transform:uppercase}
+.data-table th:hover{color:var(--accent)}
+.data-table td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.data-table tr:hover td{background:rgba(0,255,136,0.03)}
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:0.58rem;font-weight:700;font-family:var(--mono)}
+.badge-exp{background:rgba(0,212,255,0.15);color:var(--cyan)}
+.badge-ctr{background:rgba(255,107,53,0.15);color:var(--warn)}
+.badge-active{background:rgba(0,255,136,0.12);color:var(--accent)}
+.badge-empty{background:rgba(255,255,255,0.05);color:var(--text3)}
+.badge-done{background:rgba(0,212,255,0.1);color:var(--cyan)}
+
+/* Search */
+.search-bar{display:flex;gap:10px;margin-bottom:14px}
+.search-bar input,.search-bar select{padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text);font-family:var(--mono);font-size:0.75rem}
+.search-bar input:focus,.search-bar select:focus{outline:none;border-color:var(--accent)}
+.search-bar input{flex:1}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text);font-weight:600;font-size:0.72rem;cursor:pointer;transition:all 0.3s;font-family:var(--sans)}
+.btn:hover{border-color:var(--accent);box-shadow:0 0 12px rgba(0,255,136,0.08)}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.btn-accent{background:var(--accent);color:#0a0e17;border-color:var(--accent)}
+
+/* Row grid */
+.row{display:grid;gap:14px;margin-bottom:14px}
+.row-2{grid-template-columns:1fr 1fr}
+.row-3{grid-template-columns:1fr 1fr 1fr}
+
+/* Summary table */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.summary-cell{text-align:center;padding:10px;border-radius:8px;background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.04)}
+.summary-cell .sl{font-size:0.55rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.summary-cell .sv{font-family:var(--mono);font-size:1.1rem;font-weight:700;color:var(--cyan)}
+
+/* Log */
+.event-log{max-height:200px;overflow-y:auto;font-family:var(--mono);font-size:0.68rem;padding:8px;background:rgba(0,0,0,0.2);border-radius:6px}
+.log-entry{padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.log-time{color:var(--text3);margin-right:8px}
+
+/* Heatmap */
+#heatmap-canvas{width:100%;height:300px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid var(--border);cursor:crosshair}
+
+/* Export cards */
+.export-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.export-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:center;transition:all 0.3s;cursor:pointer}
+.export-card:hover{border-color:var(--accent);box-shadow:0 0 20px rgba(0,255,136,0.1)}
+.export-card .ec-icon{font-size:2rem;margin-bottom:8px}
+.export-card .ec-title{font-size:0.8rem;font-weight:700;margin-bottom:4px}
+.export-card .ec-desc{font-size:0.65rem;color:var(--text3)}
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,255,136,0.15);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+    <div class="login-card">
+        <div class="emblem">🔒</div>
+        <h2>ADMIN LOGIN</h2>
+        <p>USIF Training System — Backend Management</p>
+        <div class="field"><label>USERNAME 用户名</label><input type="text" id="login-user" value="admin"></div>
+        <div class="field"><label>PASSWORD 密码</label><input type="password" id="login-pass" value="admin123"></div>
+        <button class="btn-login" id="btn-login">AUTHENTICATE ▶</button>
+        <div class="error" id="login-error">Invalid credentials 认证失败</div>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+    <div class="topbar">
+        <div class="topbar-left"><span class="logo">★</span><h1>USIF ADMIN PANEL 管理后台</h1></div>
+        <div class="topbar-right"><span class="admin-name">👤 admin</span><button class="btn-logout" onclick="location.reload()">Logout 退出</button></div>
+    </div>
+    <div class="tabs" id="tabs">
+        <div class="tab active" data-tab="overview">Overview 总览</div>
+        <div class="tab" data-tab="users">User Management 用户管理</div>
+        <div class="tab" data-tab="behavior">Behavior Analytics 行为分析</div>
+        <div class="tab" data-tab="survey">Survey Data 问卷数据</div>
+        <div class="tab" data-tab="export">Data Export 数据导出</div>
+    </div>
+    <div class="content">
+        <!-- OVERVIEW -->
+        <div class="tab-page active" id="tp-overview">
+            <div class="stat-grid">
+                <div class="stat-card sc-cyan"><div class="sc-label">TOTAL USERS 总用户</div><div class="sc-value">60</div></div>
+                <div class="stat-card sc-green"><div class="sc-label">ACTIVE SESSIONS 活跃</div><div class="sc-value">8</div></div>
+                <div class="stat-card sc-warn"><div class="sc-label">COMPLETED 已完成</div><div class="sc-value">42</div></div>
+                <div class="stat-card sc-cyan"><div class="sc-label">AVG ACCURACY 平均精度</div><div class="sc-value">72.3%</div></div>
+                <div class="stat-card sc-green"><div class="sc-label">AVG SCORE 平均得分</div><div class="sc-value">6.8</div></div>
+                <div class="stat-card sc-warn"><div class="sc-label">DATA POINTS 数据点</div><div class="sc-value">128K</div></div>
+            </div>
+            <div class="row row-2">
+                <div class="panel"><div class="panel-title">📊 SYSTEM STATUS 系统状态</div>
+                    <div style="font-size:0.75rem;line-height:2">
+                        <div>🟢 Database: Connected (MySQL)</div>
+                        <div>🟢 WebSocket: Active (30 connections)</div>
+                        <div>🟢 HR Monitor: Online</div>
+                        <div>🟡 Storage: 67% used (2.1 GB / 3.0 GB)</div>
+                    </div>
+                </div>
+                <div class="panel"><div class="panel-title">📋 RECENT ACTIVITY 最近活动</div>
+                    <div class="event-log" id="activity-log"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- USER MANAGEMENT -->
+        <div class="tab-page" id="tp-users">
+            <div class="search-bar">
+                <input type="text" placeholder="Search by name or ID... 搜索" id="user-search" oninput="filterUsers()">
+                <select id="user-group-filter" onchange="filterUsers()"><option value="all">All Groups</option><option value="exp">Experimental</option><option value="ctr">Control</option></select>
+                <button class="btn" onclick="exportCSV()">📄 Export CSV</button>
+            </div>
+            <div class="panel" style="overflow-x:auto">
+                <table class="data-table" id="user-table"><thead><tr>
+                    <th onclick="sortUsers(0)">Slot ↕</th><th onclick="sortUsers(1)">Name 姓名 ↕</th><th onclick="sortUsers(2)">Group 组 ↕</th>
+                    <th onclick="sortUsers(3)">Gender ↕</th><th onclick="sortUsers(4)">Age ↕</th><th onclick="sortUsers(5)">VR Exp ↕</th>
+                    <th onclick="sortUsers(6)">Status ↕</th><th>Last Activity</th>
+                </tr></thead><tbody id="user-body"></tbody></table>
+            </div>
+        </div>
+
+        <!-- BEHAVIOR ANALYTICS -->
+        <div class="tab-page" id="tp-behavior">
+            <div class="search-bar">
+                <select id="beh-user-select" onchange="loadBehavior()" style="min-width:200px"><option value="">Select User... 选择用户</option></select>
+            </div>
+            <div class="row row-2">
+                <div class="panel"><div class="panel-title">🖱 CLICK HEATMAP 点击热力图</div><canvas id="heatmap-canvas"></canvas></div>
+                <div class="panel"><div class="panel-title">📊 KEY METRICS 关键指标</div>
+                    <div class="stat-grid" style="grid-template-columns:1fr 1fr">
+                        <div class="stat-card sc-cyan"><div class="sc-label">Total Clicks</div><div class="sc-value" id="beh-clicks">—</div></div>
+                        <div class="stat-card sc-green"><div class="sc-label">Pages Viewed</div><div class="sc-value" id="beh-pages">—</div></div>
+                        <div class="stat-card sc-warn"><div class="sc-label">Session Time</div><div class="sc-value" id="beh-time">—</div></div>
+                        <div class="stat-card sc-cyan"><div class="sc-label">Avg Response</div><div class="sc-value" id="beh-resp">—</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel"><div class="panel-title">🎯 SHOOTING PERFORMANCE 射击表现</div><canvas id="shoot-chart" height="150" style="width:100%;background:rgba(0,0,0,0.2);border-radius:6px"></canvas></div>
+        </div>
+
+        <!-- SURVEY DATA -->
+        <div class="tab-page" id="tp-survey">
+            <div class="panel-title">📊 SUMMARY STATISTICS 汇总统计</div>
+            <div class="summary-grid">
+                <div class="summary-cell"><div class="sl">STAI-S PRE Mean</div><div class="sv">38.4</div></div>
+                <div class="summary-cell"><div class="sl">STAI-S POST Mean</div><div class="sv">29.1</div></div>
+                <div class="summary-cell"><div class="sl">UEQ Mean</div><div class="sv">1.82</div></div>
+                <div class="summary-cell"><div class="sl">SSQ Mean</div><div class="sv">18.7</div></div>
+            </div>
+            <div class="summary-grid">
+                <div class="summary-cell"><div class="sl">STAI-S PRE SD</div><div class="sv">8.2</div></div>
+                <div class="summary-cell"><div class="sl">STAI-S POST SD</div><div class="sv">6.5</div></div>
+                <div class="summary-cell"><div class="sl">UEQ SD</div><div class="sv">0.64</div></div>
+                <div class="summary-cell"><div class="sl">SSQ SD</div><div class="sv">12.3</div></div>
+            </div>
+            <div class="panel" style="overflow-x:auto;margin-top:14px">
+                <table class="data-table"><thead><tr>
+                    <th>User</th><th>Group</th><th>STAI-S Pre</th><th>STAI-S Post</th><th>UEQ</th><th>SSQ</th><th>Submitted</th>
+                </tr></thead><tbody id="survey-body"></tbody></table>
+            </div>
+        </div>
+
+        <!-- DATA EXPORT -->
+        <div class="tab-page" id="tp-export">
+            <div class="search-bar" style="margin-bottom:20px">
+                <select><option>All Groups</option><option>Experimental</option><option>Control</option></select>
+                <input type="date" style="font-family:var(--mono)">
+                <input type="date" style="font-family:var(--mono)">
+            </div>
+            <div class="export-grid">
+                <div class="export-card" onclick="alert('Exporting Users CSV...')"><div class="ec-icon">👥</div><div class="ec-title">All Users</div><div class="ec-desc">60 users with demographics</div></div>
+                <div class="export-card" onclick="alert('Exporting Behavior CSV...')"><div class="ec-icon">🖱</div><div class="ec-title">Behavior Logs</div><div class="ec-desc">128,000+ interaction events</div></div>
+                <div class="export-card" onclick="alert('Exporting Survey CSV...')"><div class="ec-icon">📝</div><div class="ec-title">Survey Responses</div><div class="ec-desc">STAI-S, UEQ, SSQ data</div></div>
+                <div class="export-card" onclick="alert('Exporting Sessions CSV...')"><div class="ec-icon">🎯</div><div class="ec-title">Training Sessions</div><div class="ec-desc">Performance & biometric data</div></div>
+                <div class="export-card" onclick="alert('Preparing ZIP...')"><div class="ec-icon">📦</div><div class="ec-title">Complete Dataset</div><div class="ec-desc">All data in ZIP archive</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== LOGIN =====
+document.getElementById('btn-login').addEventListener('click', doLogin);
+document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+function doLogin() {
+    const u = document.getElementById('login-user').value;
+    const p = document.getElementById('login-pass').value;
+    if (u === 'admin' && p === 'admin123') {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        initDashboard();
+    } else {
+        document.getElementById('login-error').style.display = 'block';
+    }
+}
+
+// ===== TABS =====
+document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+        document.getElementById('tp-' + t.dataset.tab).classList.add('active');
+    });
+});
+
+// ===== DATA =====
+const surnames = ['张','李','王','刘','陈','杨','黄','赵','周','吴','徐','孙','马','朱','胡','郭','何','高','林','罗','梁','宋','郑','谢','韩','唐','冯','董','萧','曹'];
+const gNames = ['伟','强','鹏','洋','明','旭','磊','鑫','涛','杰','浩','超','飞','凯','军','磊','勇','峰','博','威','斌','龙','雷','宇','敬','浩','琪','倩','婷','萌'];
+const users = [];
+for (let i = 0; i < 60; i++) {
+    const isExp = i < 30;
+    const slot = (isExp ? 'EXP_' : 'CTR_') + String((i % 30) + 1).padStart(2, '0');
+    const hasName = Math.random() > 0.2;
+    const statuses = ['Active','Completed','Empty'];
+    const status = hasName ? (Math.random() > 0.4 ? 'Completed' : 'Active') : 'Empty';
+    users.push({
+        slot, name: hasName ? surnames[i % 30] + gNames[(i + 3) % 30] : '—',
+        group: isExp ? 'Experimental' : 'Control', gender: Math.random() > 0.3 ? 'M' : 'F',
+        age: hasName ? 19 + Math.floor(Math.random() * 6) : '—',
+        vrExp: hasName ? (Math.random() > 0.5 ? 'Yes' : 'No') : '—',
+        status, lastActivity: hasName ? '2026-06-0' + (1 + Math.floor(Math.random() * 5)) : '—'
+    });
+}
+
+function initDashboard() {
+    renderUsers(users);
+    renderSurveys();
+    fillActivityLog();
+    fillBehaviorSelect();
+}
+
+// ===== USER TABLE =====
+function renderUsers(data) {
+    const body = document.getElementById('user-body');
+    body.innerHTML = '';
+    data.forEach(u => {
+        const gc = u.group === 'Experimental' ? 'badge-exp' : 'badge-ctr';
+        const sc = u.status === 'Active' ? 'badge-active' : u.status === 'Completed' ? 'badge-done' : 'badge-empty';
+        body.innerHTML += `<tr>
+            <td style="font-family:var(--mono);font-size:0.68rem">${u.slot}</td>
+            <td>${u.name}</td>
+            <td><span class="badge ${gc}">${u.group === 'Experimental' ? 'EXP' : 'CTR'}</span></td>
+            <td>${u.gender}</td><td>${u.age}</td><td>${u.vrExp}</td>
+            <td><span class="badge ${sc}">${u.status}</span></td>
+            <td style="font-family:var(--mono);font-size:0.65rem;color:var(--text3)">${u.lastActivity}</td>
+        </tr>`;
+    });
+}
+function filterUsers() {
+    const q = document.getElementById('user-search').value.toLowerCase();
+    const g = document.getElementById('user-group-filter').value;
+    renderUsers(users.filter(u => {
+        const matchQ = u.name.toLowerCase().includes(q) || u.slot.toLowerCase().includes(q);
+        const matchG = g === 'all' || (g === 'exp' && u.group === 'Experimental') || (g === 'ctr' && u.group === 'Control');
+        return matchQ && matchG;
+    }));
+}
+let userSortDir = 1;
+function sortUsers(col) {
+    const keys = ['slot','name','group','gender','age','vrExp','status'];
+    users.sort((a, b) => { let va = a[keys[col]], vb = b[keys[col]]; if (typeof va === 'number') return (va - vb) * userSortDir; return (va > vb ? 1 : va < vb ? -1 : 0) * userSortDir; });
+    userSortDir *= -1; renderUsers(users);
+}
+function exportCSV() { alert('CSV exported with ' + users.length + ' records'); }
+
+// ===== SURVEY DATA =====
+function renderSurveys() {
+    const body = document.getElementById('survey-body');
+    users.filter(u => u.status === 'Completed').forEach(u => {
+        const pre = 25 + Math.floor(Math.random() * 30);
+        const post = Math.max(20, pre - 5 - Math.floor(Math.random() * 15));
+        const ueq = (0.5 + Math.random() * 2.5).toFixed(2);
+        const ssq = Math.floor(Math.random() * 50);
+        body.innerHTML += `<tr><td>${u.name}</td><td><span class="badge ${u.group === 'Experimental' ? 'badge-exp' : 'badge-ctr'}">${u.group === 'Experimental' ? 'EXP' : 'CTR'}</span></td><td style="font-family:var(--mono)">${pre}</td><td style="font-family:var(--mono)">${post}</td><td style="font-family:var(--mono)">${ueq}</td><td style="font-family:var(--mono)">${ssq}</td><td style="font-size:0.65rem;color:var(--text3)">2026-06-05</td></tr>`;
+    });
+}
+
+// ===== ACTIVITY LOG =====
+function fillActivityLog() {
+    const log = document.getElementById('activity-log');
+    const msgs = [
+        {t: '21:30:12', m: 'T-012 周涛 completed L2 session', c: 'color:var(--accent)'},
+        {t: '21:29:45', m: 'T-003 王鹏 breathing intervention triggered', c: 'color:var(--warn)'},
+        {t: '21:28:33', m: 'Admin exported survey data CSV', c: 'color:var(--cyan)'},
+        {t: '21:27:01', m: 'T-001 张伟 HR spike detected (138 BPM)', c: 'color:var(--danger)'},
+        {t: '21:25:50', m: '5 new survey responses submitted', c: 'color:var(--accent)'},
+        {t: '21:24:18', m: 'System backup completed', c: 'color:var(--cyan)'},
+    ];
+    msgs.forEach(({t, m, c}) => { log.innerHTML += `<div class="log-entry"><span class="log-time">${t}</span><span style="${c}">${m}</span></div>`; });
+}
+
+// ===== BEHAVIOR (Real Data Integration) =====
+const adminBehavior = { events: [], clicks: [] };
+let adminBhChannel = null;
+try { adminBhChannel = new BroadcastChannel('usif-behavior'); } catch(e) {}
+
+function fillBehaviorSelect() {
+    const sel = document.getElementById('beh-user-select');
+    users.filter(u => u.name !== '—').forEach(u => {
+        const o = document.createElement('option');
+        o.value = u.slot; o.textContent = `${u.slot} — ${u.name}`;
+        sel.appendChild(o);
+    });
+}
+
+// Load real data from localStorage
+function loadRealBehavior() {
+    try {
+        const raw = localStorage.getItem('usif_behavior_data');
+        if (raw) {
+            const data = JSON.parse(raw);
+            if (data.logs) {
+                adminBehavior.events = data.logs;
+                adminBehavior.clicks = data.logs.filter(e => e.event_type === 'click');
+            }
+        }
+    } catch(e) {}
+}
+
+// Listen for real-time events
+if (adminBhChannel) {
+    adminBhChannel.onmessage = (msg) => {
+        if (msg.data.type === 'behavior_event') {
+            adminBehavior.events.push(msg.data.event);
+            if (msg.data.event.event_type === 'click') adminBehavior.clicks.push(msg.data.event);
+        }
+    };
+}
+
+function loadBehavior() {
+    const sel = document.getElementById('beh-user-select').value;
+    if (!sel) return;
+
+    // Load real data first
+    loadRealBehavior();
+
+    const events = adminBehavior.events;
+    const clicks = adminBehavior.clicks;
+    const pageViews = events.filter(e => e.event_type === 'page_view');
+
+    // Use real data if available, otherwise show simulated
+    const hasReal = events.length > 0;
+    document.getElementById('beh-clicks').textContent = hasReal ? clicks.length : (120 + Math.floor(Math.random() * 200));
+    document.getElementById('beh-pages').textContent = hasReal ? pageViews.length : (4 + Math.floor(Math.random() * 4));
+
+    // Session time
+    if (hasReal && events.length > 1) {
+        const first = events[0].ts || new Date(events[0].timestamp).getTime();
+        const last = events[events.length-1].ts || new Date(events[events.length-1].timestamp).getTime();
+        const min = Math.round((last - first) / 60000);
+        document.getElementById('beh-time').textContent = min + 'm';
+    } else {
+        document.getElementById('beh-time').textContent = (10 + Math.floor(Math.random() * 20)) + 'm';
+    }
+
+    // Avg response time
+    if (hasReal && clicks.length > 1) {
+        const times = [];
+        for (let i = 1; i < clicks.length; i++) {
+            const t1 = clicks[i].ts || new Date(clicks[i].timestamp).getTime();
+            const t0 = clicks[i-1].ts || new Date(clicks[i-1].timestamp).getTime();
+            const dt = t1 - t0;
+            if (dt > 0 && dt < 30000) times.push(dt);
+        }
+        const avg = times.length > 0 ? (times.reduce((s,t) => s+t, 0) / times.length / 1000).toFixed(1) : '—';
+        document.getElementById('beh-resp').textContent = avg + 's';
+    } else {
+        document.getElementById('beh-resp').textContent = (0.5 + Math.random() * 2).toFixed(1) + 's';
+    }
+
+    drawHeatmap();
+    drawShootChart();
+}
+
+function drawHeatmap() {
+    const c = document.getElementById('heatmap-canvas');
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 600;
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    // Background page wireframe
+    ctx.strokeStyle = 'rgba(0,255,136,0.1)'; ctx.lineWidth = 1;
+    ctx.strokeRect(c.width * 0.1, 30, c.width * 0.8, c.height - 60);
+    ctx.fillStyle = 'rgba(0,255,136,0.05)'; ctx.fillRect(c.width * 0.1, 30, c.width * 0.8, 60);
+    ctx.fillStyle = 'rgba(0,212,255,0.4)'; ctx.font = '18px JetBrains Mono';
+    ctx.fillText('Page Layout Heatmap 页面点击热力图', c.width * 0.12, 68);
+
+    const realClicks = adminBehavior.clicks.filter(e => e.click_x != null);
+
+    if (realClicks.length > 0) {
+        // Draw REAL click data
+        ctx.fillStyle = 'rgba(0,255,136,0.15)'; ctx.font = '12px JetBrains Mono';
+        ctx.fillText(`Data source: localStorage (${realClicks.length} clicks)`, c.width * 0.12, 90);
+
+        realClicks.forEach(ev => {
+            const vw = ev.viewport_w || 1920, vh = ev.viewport_h || 1080;
+            const x = (ev.click_x / vw) * c.width;
+            const y = (ev.click_y / vh) * c.height;
+            const r = 12;
+            const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+            grad.addColorStop(0, 'rgba(0,255,136,0.6)');
+            grad.addColorStop(1, 'rgba(0,255,136,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        });
+    } else {
+        // Simulated data as placeholder
+        ctx.fillStyle = 'rgba(255,107,53,0.2)'; ctx.font = '12px JetBrains Mono';
+        ctx.fillText('Showing simulated data — open trainee client for real data', c.width * 0.12, 90);
+        for (let i = 0; i < 80; i++) {
+            const x = c.width * 0.15 + Math.random() * c.width * 0.7;
+            const y = 50 + Math.random() * (c.height - 100);
+            const intensity = Math.random();
+            const r = 8 + intensity * 20;
+            const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+            const hue = intensity > 0.7 ? '0' : intensity > 0.4 ? '30' : '120';
+            grad.addColorStop(0, `hsla(${hue},100%,50%,0.6)`);
+            grad.addColorStop(1, `hsla(${hue},100%,50%,0)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+    }
+}
+
+function drawShootChart() {
+    const c = document.getElementById('shoot-chart');
+    const ctx = c.getContext('2d');
+    c.width = c.offsetWidth * 2; c.height = 300;
+    ctx.clearRect(0, 0, c.width, c.height);
+    const rounds = 10;
+    const barW = (c.width - 60) / rounds;
+    for (let i = 0; i < rounds; i++) {
+        const acc = 40 + Math.random() * 50;
+        const barH = (acc / 100) * (c.height - 60);
+        ctx.fillStyle = acc > 70 ? 'rgba(0,255,136,0.6)' : acc > 50 ? 'rgba(255,107,53,0.6)' : 'rgba(255,51,102,0.6)';
+        ctx.fillRect(30 + i * barW + 4, c.height - 30 - barH, barW - 8, barH);
+        ctx.fillStyle = '#5a6478'; ctx.font = '16px JetBrains Mono'; ctx.textAlign = 'center';
+        ctx.fillText('R' + (i + 1), 30 + i * barW + barW / 2, c.height - 8);
+        ctx.fillText(acc.toFixed(0) + '%', 30 + i * barW + barW / 2, c.height - 36 - barH);
+    }
+}
+
+// Auto-refresh behavior data every 3 seconds
+setInterval(() => {
+    loadRealBehavior();
+    const bsv = document.getElementById('beh-user-select');
+    if (bsv && bsv.value) loadBehavior();
+}, 3000);
+</script>
+</body>
+</html>
